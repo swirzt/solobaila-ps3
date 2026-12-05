@@ -24,7 +24,6 @@
   const els = {
     statGames: document.getElementById("statGames"),
     statSongs: document.getElementById("statSongs"),
-    statSpecial: document.getElementById("statSpecial"),
     gameTabs: document.getElementById("gameTabs"),
     searchInput: document.getElementById("searchInput"),
     clearSearch: document.getElementById("clearSearch"),
@@ -56,18 +55,44 @@
   };
 
   const UNLOCK_BADGES = {
-    mojo: { label: "🔓 Desbloqueable (Mojo)", className: "badge-mojo" },
-    uplay: { label: "🏆 Uplay / Ubisoft Club", className: "badge-uplay" },
-    "ps3-bonus": { label: "💿 Bonus PS3", className: "badge-ps3-bonus" },
-    regional: { label: "🌍 Regional (PAL / NTSC)", className: "badge-regional" },
-    dlc: { label: "⬇️ DLC gratuito", className: "badge-dlc" }
+    mojo: { label: "Desbloqueable con Mojo", className: "badge-mojo" },
+    uplay: { label: "Uplay / Ubisoft Club", className: "badge-uplay" },
+    "ps3-bonus": { label: "Bonus PS3", className: "badge-ps3-bonus" },
+    regional: { label: "Regional (PAL / NTSC)", className: "badge-regional" },
+    dlc: { label: "DLC gratuito", className: "badge-dlc" }
   };
 
-  const PLAY_SVG =
-    '<svg class="yt-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.2-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/></svg>';
+  const icon = (d) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+
+  const ICONS = {
+    play: icon("M8 5v14l11-7z"),
+    pause: icon("M6 5h4v14H6zm8 0h4v14h-4z"),
+    sound: icon("M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"),
+    muted: icon("M3 9v6h4l5 5V4L7 9zm12.4 0L14 10.4l1.6 1.6-1.6 1.6 1.4 1.4 1.6-1.6 1.6 1.6 1.4-1.4-1.6-1.6 1.6-1.6L18.6 9 17 10.6z"),
+    spinner: '<span class="spinner" aria-hidden="true"></span>'
+  };
 
   const EQ_HTML =
     '<span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>';
+
+  // Colores de las "tapas": [fondo, figura]
+  const TILE_COLORS = [
+    ["#d1005f", "#ff4f9e"],
+    ["#6a14c4", "#a24bf0"],
+    ["#005fb8", "#009be0"],
+    ["#c93d00", "#f57a00"],
+    ["#006d6a", "#00a58e"],
+    ["#a3126f", "#e0309c"],
+    ["#3524a8", "#6552e8"],
+    ["#b8002e", "#ee3a52"]
+  ];
+
+  function tileStyle(title) {
+    let hash = 0;
+    for (const ch of title) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
+    const [base, shape] = TILE_COLORS[hash % TILE_COLORS.length];
+    return { style: `--tile:${base};--tile-2:${shape}`, shape: `shape-${(hash >>> 3) % 4}` };
+  }
 
   function escapeHtml(str) {
     return String(str)
@@ -346,13 +371,13 @@
     els.playerYoutubeLink.href = buildYoutubeUrl(activeGame.title, activeSong.title, activeSong.artist);
 
     if (isLoading) {
-      els.playerPlayPause.textContent = "⏳";
+      els.playerPlayPause.innerHTML = ICONS.spinner;
       els.playerPlayPause.disabled = true;
     } else if (isPlaying) {
-      els.playerPlayPause.textContent = "⏸";
+      els.playerPlayPause.innerHTML = ICONS.pause;
       els.playerPlayPause.disabled = false;
     } else {
-      els.playerPlayPause.textContent = "▶";
+      els.playerPlayPause.innerHTML = ICONS.play;
       els.playerPlayPause.disabled = !audioState.audio.src;
     }
 
@@ -361,16 +386,18 @@
 
   function getListenBtnContent(key) {
     const isCurrent = audioState.activeKey === key;
+    const content = (iconHtml, label) => `${iconHtml}<span class="listen-label">${label}</span>`;
+
     if (isCurrent && audioState.isLoading) {
-      return { html: "<span>⏳ Buscando...</span>", cls: "listen-btn is-loading is-active" };
+      return { html: content(ICONS.spinner, "Buscando"), cls: "listen-btn is-loading is-active" };
     }
     if (isCurrent && audioState.isPlaying) {
-      return { html: `${EQ_HTML}<span>Pausar</span>`, cls: "listen-btn is-active" };
+      return { html: content(EQ_HTML, "Pausar"), cls: "listen-btn is-active" };
     }
-    if (isCurrent && !audioState.isPlaying && audioState.audio.src) {
-      return { html: `${PLAY_SVG}<span>Reanudar</span>`, cls: "listen-btn is-active" };
+    if (isCurrent && audioState.audio.src) {
+      return { html: content(ICONS.play, "Reanudar"), cls: "listen-btn is-active" };
     }
-    return { html: `${PLAY_SVG}<span>Escuchar</span>`, cls: "listen-btn" };
+    return { html: content(ICONS.play, "Escuchar"), cls: "listen-btn" };
   }
 
   function syncCardButtons() {
@@ -414,7 +441,7 @@
         try {
           await audioState.audio.play();
         } catch (_) {
-          els.playerStatus.textContent = "· Tocá ▶ para iniciar";
+          els.playerStatus.textContent = "· Tocá play para iniciar";
         }
       }
       return;
@@ -445,7 +472,7 @@
     if (!preview || !preview.previewUrl) {
       audioState.isLoading = false;
       audioState.isPlaying = false;
-      els.playerStatus.textContent = "· Sin adelanto disponible (usá 🎬 Gameplay)";
+      els.playerStatus.textContent = "· Sin adelanto, probá el gameplay";
       syncPlayerUI();
       return;
     }
@@ -465,7 +492,7 @@
       if (token !== audioState.requestToken) return;
       audioState.isLoading = false;
       audioState.isPlaying = false;
-      els.playerStatus.textContent = "· No se pudo reproducir (probá 🎬 Gameplay)";
+      els.playerStatus.textContent = "· No se pudo reproducir, probá el gameplay";
       syncPlayerUI();
     }
   }
@@ -490,7 +517,7 @@
     audio.volume = initialVol;
     audioState.lastVolume = initialVol > 0 ? initialVol : 0.85;
     els.playerVolume.value = String(initialVol);
-    els.playerMute.textContent = initialVol === 0 ? "🔇" : "🔊";
+    els.playerMute.innerHTML = initialVol === 0 ? ICONS.muted : ICONS.sound;
 
     audio.addEventListener("play", () => {
       audioState.isPlaying = true;
@@ -528,7 +555,7 @@
       if (!audioState.activeSong) return;
       audioState.isLoading = false;
       audioState.isPlaying = false;
-      els.playerStatus.textContent = "· Error de audio (probá 🎬 Gameplay)";
+      els.playerStatus.textContent = "· Error de audio, probá el gameplay";
       syncPlayerUI();
     });
 
@@ -550,7 +577,7 @@
       if (!Number.isFinite(val)) return;
       audio.volume = val;
       if (val > 0) audioState.lastVolume = val;
-      els.playerMute.textContent = val === 0 ? "🔇" : "🔊";
+      els.playerMute.innerHTML = val === 0 ? ICONS.muted : ICONS.sound;
       localStorage.setItem("solobaila-volume", String(val));
     });
 
@@ -559,11 +586,11 @@
         audioState.lastVolume = audio.volume;
         audio.volume = 0;
         els.playerVolume.value = "0";
-        els.playerMute.textContent = "🔇";
+        els.playerMute.innerHTML = ICONS.muted;
       } else {
         audio.volume = audioState.lastVolume || 0.85;
         els.playerVolume.value = String(audio.volume);
-        els.playerMute.textContent = "🔊";
+        els.playerMute.innerHTML = ICONS.sound;
       }
       localStorage.setItem("solobaila-volume", String(audio.volume));
     });
@@ -626,25 +653,15 @@
   }
 
   function initStats() {
-    let totalSongs = 0;
-    let totalSpecial = 0;
-    GAMES_DATA.forEach((game) => {
-      totalSongs += game.songs.length;
-      game.songs.forEach((song) => {
-        if (hasSpecialOrAlternate(song)) totalSpecial += 1;
-      });
-    });
-
     els.statGames.textContent = String(GAMES_DATA.length);
-    els.statSongs.textContent = String(totalSongs);
-    els.statSpecial.textContent = String(totalSpecial);
+    els.statSongs.textContent = String(GAMES_DATA.reduce((acc, g) => acc + g.songs.length, 0));
   }
 
   function renderGameTabs() {
     const totalSongs = GAMES_DATA.reduce((acc, g) => acc + g.songs.length, 0);
 
     const tabsHtml = [
-      `<button type="button" class="game-tab ${state.selectedGame === "all" ? "active" : ""}" data-game="all" style="--tab-accent:#ff007f;--tab-accent-2:#6d28ff">
+      `<button type="button" class="game-tab ${state.selectedGame === "all" ? "active" : ""}" data-game="all" style="--tab-accent:var(--ink)">
         <span>Todos</span>
         <span class="game-tab-count">${totalSongs}</span>
       </button>`
@@ -653,7 +670,7 @@
     GAMES_DATA.forEach((game) => {
       const active = state.selectedGame === game.id ? "active" : "";
       tabsHtml.push(
-        `<button type="button" class="game-tab ${active}" data-game="${escapeHtml(game.id)}" style="--tab-accent:${game.accent};--tab-accent-2:${game.accent2}">
+        `<button type="button" class="game-tab ${active}" data-game="${escapeHtml(game.id)}" style="--tab-accent:${game.accent}">
           <span>${escapeHtml(game.shortName)}</span>
           <span class="game-tab-count">${game.songs.length}</span>
         </button>`
@@ -690,25 +707,22 @@
   }
 
   function renderSongCard(song, game, index) {
-    const badges = [];
+    const tags = [];
     const unlockEntries = [];
 
     if (song.unlockType !== "base" && UNLOCK_BADGES[song.unlockType]) {
       const badge = UNLOCK_BADGES[song.unlockType];
-      badges.push(`<span class="badge ${badge.className}">${badge.label}</span>`);
-    }
-
-    if (song.alternate) {
-      badges.push(`<span class="badge badge-alt">🔥 ${escapeHtml(song.alternate.name)}</span>`);
+      tags.push(`<span class="${badge.className}">${badge.label}</span>`);
     }
 
     if (song.unlockInfo) {
       unlockEntries.push(
-        `<p class="unlock-entry"><strong>Cómo obtenerla en PS3:</strong> ${escapeHtml(song.unlockInfo)}</p>`
+        `<p class="unlock-entry"><strong>Cómo obtenerla:</strong> ${escapeHtml(song.unlockInfo)}</p>`
       );
     }
 
     if (song.alternate) {
+      tags.push(`<span class="badge-alt">${escapeHtml(song.alternate.name)}</span>`);
       unlockEntries.push(
         `<p class="unlock-entry"><strong>${escapeHtml(song.alternate.name)}:</strong> ${escapeHtml(song.alternate.howTo)}</p>`
       );
@@ -719,48 +733,39 @@
       ? buildYoutubeUrl(game.title, song.title, song.artist, song.alternate.name.replace(/^Versión\s+/i, ""))
       : null;
 
-    const coverHtml = song.coverOf
-      ? `<span class="song-cover">(original de ${escapeHtml(song.coverOf)})</span>`
+    const coverOfHtml = song.coverOf
+      ? ` <span class="song-cover-of">(original de ${escapeHtml(song.coverOf)})</span>`
+      : "";
+    const tagsHtml = tags.length ? `<p class="song-tags">${tags.join("")}</p>` : "";
+    const altLinkHtml = ytAltUrl
+      ? `<a class="yt-link" href="${ytAltUrl}" target="_blank" rel="noopener noreferrer">Ver alterna</a>`
       : "";
 
-    const badgesHtml = badges.length ? `<div class="badges-row">${badges.join("")}</div>` : "";
-    const unlockHtml = unlockEntries.length
-      ? `<div class="unlock-box">${unlockEntries.join("")}</div>`
-      : "";
-
-    const altBtnHtml = ytAltUrl
-      ? `<a class="yt-btn yt-btn-alt" href="${ytAltUrl}" target="_blank" rel="noopener noreferrer" title="Buscar gameplay de la versión alterna en YouTube">
-          ⚡ Alterna
-        </a>`
-      : "";
-
-    const isSpecial = hasSpecialOrAlternate(song) ? "is-special" : "";
     const isPlayingCard =
       audioState.activeKey === song._key && (audioState.isPlaying || audioState.isLoading)
         ? "is-playing"
         : "";
     const listenBtn = getListenBtnContent(song._key);
+    const tile = tileStyle(song.title);
+    const key = escapeHtml(song._key);
 
     return `
-      <article class="song-card ${isSpecial} ${isPlayingCard}" data-song-key="${escapeHtml(song._key)}">
-        <div class="song-top">
-          <div class="song-meta-row">
-            <span class="song-index">#${String(index + 1).padStart(2, "0")} · ${escapeHtml(game.shortName)}</span>
-            <span class="song-year">${escapeHtml(song.year)}</span>
-          </div>
+      <article class="song-card ${isPlayingCard}" data-song-key="${key}">
+        <div class="cover ${tile.shape}" style="${tile.style}" data-song-key="${key}">
+          <span class="song-index">${String(index + 1).padStart(2, "0")}</span>
           <h3 class="song-title">${escapeHtml(song.title)}</h3>
-          <p class="song-artist">${escapeHtml(song.artist)}${coverHtml}</p>
-          ${badgesHtml}
-          ${unlockHtml}
-        </div>
-        <div class="song-actions">
-          <button type="button" class="${listenBtn.cls}" data-song-key="${escapeHtml(song._key)}" title="Escuchar adelanto de 30s aquí">
+          <button type="button" class="${listenBtn.cls}" data-song-key="${key}" title="Escuchar adelanto de 30s">
             ${listenBtn.html}
           </button>
-          <a class="yt-btn" href="${ytMainUrl}" target="_blank" rel="noopener noreferrer" title="Buscar gameplay en YouTube">
-            <span>🎬 Gameplay</span>
-          </a>
-          ${altBtnHtml}
+        </div>
+        <div class="song-body">
+          <p class="song-artist">${escapeHtml(song.artist)} <span class="song-year">· ${escapeHtml(song.year)}</span>${coverOfHtml}</p>
+          ${tagsHtml}
+          ${unlockEntries.join("")}
+          <div class="song-links">
+            <a class="yt-link" href="${ytMainUrl}" target="_blank" rel="noopener noreferrer">Ver gameplay</a>
+            ${altLinkHtml}
+          </div>
         </div>
       </article>
     `;
@@ -780,8 +785,7 @@
     if (groups.length === 0) {
       els.catalog.innerHTML = `
         <div class="empty-state">
-          <div class="empty-emoji" aria-hidden="true">🪩</div>
-          <h3>No se encontraron canciones con ese filtro</h3>
+          <h3>No hay canciones con ese filtro</h3>
           <p>Probá con otro término de búsqueda o volvé a mostrar todas las canciones.</p>
           <button type="button" class="reset-btn" id="resetFiltersBtn">Reiniciar filtros</button>
         </div>
@@ -795,7 +799,7 @@
 
     const html = groups
       .map(({ game, songs }) => {
-        const cardsHtml = songs.map((song, idx) => renderSongCard(song, game, idx)).join("");
+        const cardsHtml = songs.map((song) => renderSongCard(song, game, song._index)).join("");
         const countLabel =
           songs.length === game.songs.length
             ? `${game.songs.length} canciones`
@@ -803,27 +807,13 @@
 
         return `
           <section class="game-section" id="${escapeHtml(game.id)}" style="--game-accent:${game.accent};--game-accent-2:${game.accent2}">
-            <div class="game-banner">
-              <div class="game-banner-top">
-                <div class="game-heading-wrap">
-                  <div class="game-release-row">
-                    <span class="game-date-pill">${escapeHtml(game.releaseDate)}</span>
-                    <span class="game-note-pill">${escapeHtml(game.releaseNote)}</span>
-                  </div>
-                  <h2 class="game-title">${escapeHtml(game.title)}</h2>
-                </div>
-                <div class="game-count-badge">${escapeHtml(countLabel)}</div>
-              </div>
-              <div class="game-info-grid">
-                <div class="game-info-box">
-                  <strong>Edición PlayStation 3</strong>
-                  <p>${escapeHtml(game.ps3Summary)}</p>
-                </div>
-                <div class="game-info-box">
-                  <strong>Desbloqueables en este juego</strong>
-                  <p>${escapeHtml(game.unlockGuide)}</p>
-                </div>
-              </div>
+            <div class="game-heading">
+              <h2 class="game-title">${escapeHtml(game.title)}</h2>
+              <p class="game-meta">${escapeHtml(game.releaseDate)} · ${escapeHtml(countLabel)}</p>
+            </div>
+            <div class="game-info">
+              <p><strong>${escapeHtml(game.releaseNote)}</strong>${escapeHtml(game.ps3Summary)}</p>
+              <p><strong>Desbloqueables</strong>${escapeHtml(game.unlockGuide)}</p>
             </div>
 
             <div class="songs-grid">
@@ -856,7 +846,7 @@
 
     els.randomSpotlight.innerHTML = `
       <div class="spotlight-info">
-        <span class="spotlight-kicker">🎲 Sugerencia para bailar ahora (${escapeHtml(pick.game.title)})</span>
+        <span class="spotlight-kicker">Te tocó, de ${escapeHtml(pick.game.title)}</span>
         <span class="spotlight-title">${escapeHtml(pick.song.title)}</span>
         <span class="spotlight-sub">${escapeHtml(pick.song.artist)} (${escapeHtml(pick.song.year)})${escapeHtml(extraNote)}</span>
       </div>
@@ -864,10 +854,8 @@
         <button type="button" class="${listenBtn.cls}" data-song-key="${escapeHtml(pick.song._key)}">
           ${listenBtn.html}
         </button>
-        <a class="yt-btn" href="${ytUrl}" target="_blank" rel="noopener noreferrer">
-          <span>🎬 Gameplay</span>
-        </a>
-        <button type="button" class="spotlight-close" id="closeSpotlight" aria-label="Cerrar sugerencia">✕</button>
+        <a class="yt-link" href="${ytUrl}" target="_blank" rel="noopener noreferrer">Ver gameplay</a>
+        <button type="button" class="spotlight-close" id="closeSpotlight" aria-label="Cerrar sugerencia">×</button>
       </div>
     `;
     els.randomSpotlight.hidden = false;
@@ -899,31 +887,18 @@
     });
   }
 
-  function applyTheme(isDark) {
-    document.body.classList.toggle("dark-mode", isDark);
-    const icon = els.themeToggle.querySelector(".theme-icon");
-    const label = els.themeToggle.querySelector(".theme-label");
-    if (isDark) {
-      icon.textContent = "☀️";
-      label.textContent = "Modo JD 2018";
-    } else {
-      icon.textContent = "🌙";
-      label.textContent = "Modo Club";
-    }
+  function applyTheme(isLight) {
+    document.body.classList.toggle("light", isLight);
+    els.themeToggle.textContent = isLight ? "Tema oscuro" : "Tema claro";
   }
 
   function initTheme() {
-    const saved = localStorage.getItem("solobaila-theme");
-    if (saved === "dark") {
-      applyTheme(true);
-    } else {
-      applyTheme(false);
-    }
+    applyTheme(localStorage.getItem("solobaila-theme") === "light");
 
     els.themeToggle.addEventListener("click", () => {
-      const nextDark = !document.body.classList.contains("dark-mode");
-      applyTheme(nextDark);
-      localStorage.setItem("solobaila-theme", nextDark ? "dark" : "light");
+      const nextLight = !document.body.classList.contains("light");
+      applyTheme(nextLight);
+      localStorage.setItem("solobaila-theme", nextLight ? "light" : "dark");
     });
   }
 
@@ -976,7 +951,7 @@
 
     // Delegación para botones "Escuchar" en el catálogo y en el spotlight aleatorio
     const handleListenClick = (e) => {
-      const btn = e.target.closest(".listen-btn[data-song-key]");
+      const btn = e.target.closest(".listen-btn[data-song-key], .cover[data-song-key]");
       if (!btn) return;
       togglePlaySongByKey(btn.dataset.songKey);
     };
