@@ -1,0 +1,1109 @@
+/* ==========================================================================
+   SOLO BAILA PS3 — Estilo inspirado en Just Dance 2018
+   Paleta prismática magenta / ultravioleta / cian sobre interfaz luminosa
+   ========================================================================== */
+
+:root {
+  --bg-page: #f4f2ff;
+  --bg-surface: #ffffff;
+  --bg-surface-soft: #f8f6ff;
+  --bg-controls: rgba(255, 255, 255, 0.9);
+  --text-main: #1b1338;
+  --text-muted: #5a5178;
+  --text-subtle: #7c7399;
+  --border-color: rgba(109, 40, 255, 0.12);
+  --border-strong: rgba(109, 40, 255, 0.24);
+  --shadow-sm: 0 4px 14px rgba(34, 15, 92, 0.06);
+  --shadow-md: 0 10px 30px rgba(45, 16, 120, 0.1);
+  --shadow-lg: 0 16px 40px rgba(255, 0, 127, 0.16);
+
+  --jd-magenta: #ff007f;
+  --jd-purple: #6d28ff;
+  --jd-cyan: #00d4ff;
+  --jd-gold: #ffbe0b;
+  --jd-gradient: linear-gradient(135deg, #ff007f 0%, #7b2dff 52%, #00c8ff 100%);
+
+  --badge-mojo-bg: #fff6d6;
+  --badge-mojo-fg: #9a5b00;
+  --badge-uplay-bg: #efe8ff;
+  --badge-uplay-fg: #5b21b6;
+  --badge-bonus-bg: #dff7ff;
+  --badge-bonus-fg: #0369a1;
+  --badge-regional-bg: #e0f9f1;
+  --badge-regional-fg: #047857;
+  --badge-dlc-bg: #ffe4ef;
+  --badge-dlc-fg: #be123c;
+  --badge-alt-bg: #ffe4f3;
+  --badge-alt-fg: #c00067;
+
+  --unlock-box-bg: #fbf9ff;
+  --unlock-box-border: rgba(109, 40, 255, 0.2);
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+}
+
+body.dark-mode {
+  --bg-page: #0d0820;
+  --bg-surface: #181133;
+  --bg-surface-soft: #211844;
+  --bg-controls: rgba(16, 10, 38, 0.92);
+  --text-main: #f6f3ff;
+  --text-muted: #c2b8e0;
+  --text-subtle: #968bb8;
+  --border-color: rgba(167, 139, 250, 0.18);
+  --border-strong: rgba(255, 0, 127, 0.35);
+  --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 18px 42px rgba(255, 0, 127, 0.25);
+
+  --badge-mojo-bg: rgba(255, 190, 11, 0.18);
+  --badge-mojo-fg: #ffd95a;
+  --badge-uplay-bg: rgba(139, 92, 246, 0.24);
+  --badge-uplay-fg: #d8b4fe;
+  --badge-bonus-bg: rgba(0, 212, 255, 0.18);
+  --badge-bonus-fg: #67e8f9;
+  --badge-regional-bg: rgba(16, 185, 129, 0.2);
+  --badge-regional-fg: #6ee7b7;
+  --badge-dlc-bg: rgba(244, 63, 94, 0.22);
+  --badge-dlc-fg: #fda4af;
+  --badge-alt-bg: rgba(255, 0, 127, 0.22);
+  --badge-alt-fg: #ff7cc2;
+
+  --unlock-box-bg: rgba(255, 255, 255, 0.04);
+  --unlock-box-border: rgba(255, 255, 255, 0.14);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg-page);
+  background-image:
+    radial-gradient(circle at 8% 12%, rgba(255, 0, 127, 0.08), transparent 32%),
+    radial-gradient(circle at 92% 18%, rgba(0, 212, 255, 0.09), transparent 34%);
+  color: var(--text-main);
+  line-height: 1.5;
+  min-height: 100vh;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+h1, h2, h3, .game-tab, .stat-num, .brand-chip, .badge, .yt-btn {
+  font-family: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.container {
+  width: min(1220px, 100% - 2rem);
+  margin-inline: auto;
+}
+
+/* ==========================================================================
+   HERO JUST DANCE 2018
+   ========================================================================== */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(125deg, #ff007f 0%, #7d1bff 48%, #00b8ff 100%);
+  color: #ffffff;
+  padding: 1.4rem 0 2.8rem;
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 26px;
+  background: var(--bg-page);
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+  pointer-events: none;
+}
+
+.hero-bg-shapes {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ribbon {
+  position: absolute;
+  border-radius: 999px;
+  opacity: 0.2;
+  transform: rotate(-16deg);
+}
+
+.ribbon-1 {
+  width: 520px;
+  height: 76px;
+  top: -12px;
+  right: -80px;
+  background: linear-gradient(90deg, #ffe600, #ffffff);
+}
+
+.ribbon-2 {
+  width: 420px;
+  height: 44px;
+  top: 90px;
+  right: 40px;
+  background: linear-gradient(90deg, #00f5ff, transparent);
+}
+
+.ribbon-3 {
+  width: 480px;
+  height: 62px;
+  bottom: 10px;
+  left: -120px;
+  background: linear-gradient(90deg, #ff70c8, #ffe600);
+}
+
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  opacity: 0.35;
+}
+
+.orb-1 {
+  width: 280px;
+  height: 280px;
+  top: -80px;
+  left: 15%;
+  background: #ffd400;
+}
+
+.orb-2 {
+  width: 320px;
+  height: 320px;
+  bottom: -120px;
+  right: 10%;
+  background: #00f0ff;
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 2;
+}
+
+.hero-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.brand-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.42rem 0.9rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  backdrop-filter: blur(8px);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.brand-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffe600;
+  box-shadow: 0 0 10px #ffe600;
+}
+
+.theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(15, 7, 38, 0.26);
+  color: #ffffff;
+  font-family: "Montserrat", sans-serif;
+  font-weight: 700;
+  font-size: 0.78rem;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: transform 0.15s ease, background-color 0.2s ease;
+}
+
+.theme-btn:hover {
+  background: rgba(15, 7, 38, 0.44);
+  transform: translateY(-1px);
+}
+
+.hero-main {
+  max-width: 780px;
+}
+
+.hero-title {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  font-size: clamp(2.2rem, 5.8vw, 3.85rem);
+  font-weight: 900;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  text-shadow: 0 6px 24px rgba(42, 0, 82, 0.32);
+}
+
+.title-accent {
+  display: inline-block;
+  padding: 0.12em 0.38em;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #7d1bff;
+  transform: skewX(-8deg);
+  box-shadow: 0 8px 24px rgba(34, 0, 85, 0.24);
+}
+
+.hero-subtitle {
+  margin: 0.95rem 0 1.4rem;
+  font-size: clamp(0.98rem, 1.8vw, 1.12rem);
+  color: rgba(255, 255, 255, 0.94);
+  max-width: 680px;
+}
+
+.hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.stat-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.55rem 1.05rem;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(8px);
+}
+
+.stat-num {
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #ffe600;
+}
+
+.stat-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   CONTROLES STICKY (TABS DE JUEGOS + BUSCADOR + FILTROS)
+   ========================================================================== */
+
+.controls-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--bg-controls);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-color);
+  padding: 0.9rem 0 0.85rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.game-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.45rem;
+  margin-bottom: 0.75rem;
+  scrollbar-width: thin;
+}
+
+.game-tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1rem;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.game-tab:hover {
+  transform: translateY(-2px);
+  border-color: var(--tab-accent, var(--jd-magenta));
+}
+
+.game-tab.active {
+  background: linear-gradient(135deg, var(--tab-accent, #ff007f), var(--tab-accent-2, #6d28ff));
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 6px 18px rgba(125, 27, 255, 0.28);
+}
+
+.game-tab-count {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.12rem 0.45rem;
+  border-radius: var(--radius-pill);
+  background: rgba(109, 40, 255, 0.1);
+  color: var(--text-muted);
+}
+
+.game-tab.active .game-tab-count {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.search-box {
+  position: relative;
+  flex: 1 1 280px;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 0.9rem;
+  width: 18px;
+  height: 18px;
+  color: var(--text-subtle);
+  pointer-events: none;
+}
+
+.search-box input {
+  width: 100%;
+  padding: 0.68rem 2.4rem 0.68rem 2.65rem;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.search-box input::placeholder {
+  color: var(--text-subtle);
+}
+
+.search-box input:focus {
+  border-color: var(--jd-magenta);
+  box-shadow: 0 0 0 4px rgba(255, 0, 127, 0.14);
+}
+
+.clear-btn {
+  position: absolute;
+  right: 0.65rem;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  background: var(--border-color);
+  color: var(--text-main);
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.clear-btn:hover {
+  background: var(--jd-magenta);
+  color: #ffffff;
+}
+
+.filter-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.filter-chip {
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-family: "Montserrat", sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.filter-chip:hover {
+  border-color: var(--jd-purple);
+  color: var(--text-main);
+}
+
+.filter-chip.active {
+  background: var(--jd-purple);
+  border-color: var(--jd-purple);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(109, 40, 255, 0.26);
+}
+
+.random-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.95rem;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: linear-gradient(135deg, #ffbe0b, #ff007f);
+  color: #ffffff;
+  font-family: "Montserrat", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(255, 0, 127, 0.24);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.random-btn:hover {
+  transform: translateY(-2px) scale(1.02);
+  filter: brightness(1.06);
+}
+
+.results-meta {
+  margin-top: 0.6rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-subtle);
+}
+
+/* ==========================================================================
+   SPOTLIGHT CANCIÓN ALEATORIA
+   ========================================================================== */
+
+.random-spotlight {
+  margin-top: 0.75rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(255, 0, 127, 0.12), rgba(109, 40, 255, 0.12), rgba(0, 212, 255, 0.12));
+  border: 2px solid var(--jd-magenta);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  animation: popIn 0.25s ease-out;
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.spotlight-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.spotlight-kicker {
+  font-family: "Montserrat", sans-serif;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--jd-magenta);
+}
+
+.spotlight-title {
+  font-family: "Montserrat", sans-serif;
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: var(--text-main);
+}
+
+.spotlight-sub {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.spotlight-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.spotlight-close {
+  border: none;
+  background: var(--border-color);
+  color: var(--text-main);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-weight: 800;
+}
+
+/* ==========================================================================
+   SECCIONES POR JUEGO
+   ========================================================================== */
+
+.main-content {
+  padding: 2rem 0 2.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2.75rem;
+}
+
+.game-section {
+  scroll-margin-top: 155px;
+}
+
+.game-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  padding: 1.5rem 1.75rem;
+  margin-bottom: 1.3rem;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+}
+
+.game-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 7px;
+  background: linear-gradient(90deg, var(--game-accent), var(--game-accent-2));
+}
+
+.game-banner-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  margin-bottom: 0.95rem;
+}
+
+.game-heading-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.game-release-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.game-date-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.7rem;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, var(--game-accent), var(--game-accent-2));
+  color: #ffffff;
+  font-family: "Montserrat", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.game-note-pill {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.game-title {
+  margin: 0;
+  font-size: clamp(1.45rem, 3vw, 2.05rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--text-main);
+}
+
+.game-count-badge {
+  align-self: center;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-soft);
+  border: 1.5px solid var(--border-color);
+  font-family: "Montserrat", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.game-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 0.9rem;
+}
+
+.game-info-box {
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-soft);
+  border: 1px solid var(--border-color);
+}
+
+.game-info-box strong {
+  display: block;
+  font-family: "Montserrat", sans-serif;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--game-accent);
+  margin-bottom: 0.3rem;
+}
+
+.game-info-box p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   GRID Y TARJETAS DE CANCIONES
+   ========================================================================== */
+
+.songs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 1rem;
+}
+
+.song-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 1.1rem 1.15rem 1.05rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  overflow: hidden;
+}
+
+.song-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: linear-gradient(180deg, var(--game-accent), var(--game-accent-2));
+  opacity: 0.85;
+}
+
+.song-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--game-accent);
+}
+
+.song-card.is-special {
+  border-color: var(--border-strong);
+}
+
+.song-top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.song-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.song-index {
+  font-family: "Montserrat", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--text-subtle);
+}
+
+.song-year {
+  font-family: "Montserrat", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.14rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-soft);
+  color: var(--text-muted);
+}
+
+.song-title {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 900;
+  line-height: 1.25;
+  color: var(--text-main);
+}
+
+.song-artist {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.song-cover {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-subtle);
+  margin-left: 0.25rem;
+}
+
+.badges-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.2rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.69rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.badge-mojo {
+  background: var(--badge-mojo-bg);
+  color: var(--badge-mojo-fg);
+}
+
+.badge-uplay {
+  background: var(--badge-uplay-bg);
+  color: var(--badge-uplay-fg);
+}
+
+.badge-ps3-bonus {
+  background: var(--badge-bonus-bg);
+  color: var(--badge-bonus-fg);
+}
+
+.badge-regional {
+  background: var(--badge-regional-bg);
+  color: var(--badge-regional-fg);
+}
+
+.badge-dlc {
+  background: var(--badge-dlc-bg);
+  color: var(--badge-dlc-fg);
+}
+
+.badge-alt {
+  background: var(--badge-alt-bg);
+  color: var(--badge-alt-fg);
+}
+
+/* Caja de explicación de desbloqueo / rutina alterna */
+.unlock-box {
+  padding: 0.68rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--unlock-box-bg);
+  border: 1px dashed var(--unlock-box-border);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.unlock-entry {
+  margin: 0;
+  line-height: 1.42;
+}
+
+.unlock-entry strong {
+  color: var(--text-main);
+}
+
+/* Acciones YouTube */
+.song-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
+}
+
+.yt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.52rem 0.92rem;
+  border-radius: var(--radius-pill);
+  text-decoration: none;
+  font-size: 0.76rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #ff0050, #ff007f);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(255, 0, 90, 0.22);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.15s ease;
+}
+
+.yt-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(255, 0, 90, 0.34);
+  filter: brightness(1.06);
+}
+
+.yt-btn-alt {
+  background: var(--bg-surface-soft);
+  color: var(--text-main);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: none;
+}
+
+.yt-btn-alt:hover {
+  background: var(--jd-purple);
+  border-color: var(--jd-purple);
+  color: #ffffff;
+  box-shadow: 0 5px 14px rgba(109, 40, 255, 0.25);
+}
+
+.yt-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   ESTADO VACÍO
+   ========================================================================== */
+
+.empty-state {
+  text-align: center;
+  padding: 3.5rem 1.5rem;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 2px dashed var(--border-strong);
+}
+
+.empty-emoji {
+  font-size: 2.6rem;
+  margin-bottom: 0.5rem;
+}
+
+.empty-state h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.25rem;
+}
+
+.empty-state p {
+  margin: 0 0 1.2rem;
+  color: var(--text-muted);
+}
+
+.reset-btn {
+  padding: 0.6rem 1.25rem;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: var(--jd-gradient);
+  color: #ffffff;
+  font-family: "Montserrat", sans-serif;
+  font-weight: 800;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   GUÍA PS3 Y FOOTER
+   ========================================================================== */
+
+.ps3-guide-section {
+  padding: 0.5rem 0 3rem;
+}
+
+.guide-card {
+  border-radius: var(--radius-lg);
+  padding: 1.75rem;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+}
+
+.guide-header {
+  margin-bottom: 1.25rem;
+}
+
+.guide-kicker {
+  display: inline-block;
+  font-family: "Montserrat", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--jd-magenta);
+  margin-bottom: 0.35rem;
+}
+
+.guide-header h2 {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.5vw, 1.55rem);
+  font-weight: 900;
+}
+
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1rem;
+}
+
+.guide-item {
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-soft);
+  border: 1px solid var(--border-color);
+}
+
+.guide-item h3 {
+  margin: 0 0 0.45rem;
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.guide-item p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.footer {
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  padding: 1.6rem 0;
+}
+
+.footer-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  text-align: center;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.footer-inner p {
+  margin: 0;
+}
+
+.footer-note {
+  font-size: 0.78rem;
+  color: var(--text-subtle);
+}
+
+/* ==========================================================================
+   BOTÓN VOLVER ARRIBA
+   ========================================================================== */
+
+.back-to-top {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 50;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: none;
+  background: var(--jd-gradient);
+  color: #ffffff;
+  font-size: 1.25rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: var(--shadow-lg);
+  transition: transform 0.15s ease, opacity 0.2s ease;
+}
+
+.back-to-top:hover {
+  transform: translateY(-3px) scale(1.06);
+}
+
+/* ==========================================================================
+   RESPONSIVE
+   ========================================================================== */
+
+@media (max-width: 720px) {
+  .container {
+    width: min(1220px, 100% - 1.25rem);
+  }
+
+  .hero {
+    padding: 1.1rem 0 2.2rem;
+  }
+
+  .game-banner {
+    padding: 1.2rem 1.1rem;
+  }
+
+  .songs-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .controls-bar {
+    position: static;
+  }
+
+  .random-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
