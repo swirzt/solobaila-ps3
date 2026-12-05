@@ -17,6 +17,7 @@ Web estática pensada para **GitHub Pages** (HTML, CSS y JavaScript puro, sin bu
 ## Características
 
 - **Separado por juego** con pestañas rápidas (y enlace directo por hash, ej. `#jd2018`).
+- **Reproductor integrado en la página**: escuchá un adelanto oficial de 30 segundos de cada canción sin salir de la web (vía iTunes Search API con fallback a Deezer), con barra flotante, portada del álbum, progreso, volumen y botón de siguiente tema al azar.
 - **Enlaces a YouTube** en cada canción para ver el gameplay (y enlace adicional cuando la canción tiene rutina alterna o *Extreme*).
 - **Guía de desbloqueables para PS3**: indica qué canciones requieren **Mojo**, cuáles fueron recompensas de **Uplay / Ubisoft Club**, cuáles son **exclusivas regionales (PAL/NTSC)** o **bonus de PS3**, y cómo desbloquear sus rutinas alternas en 7ª generación.
 - **Buscador instantáneo, filtros por tipo, selector aleatorio y modo claro/oscuro** (estilo menú *Just Dance 2018* / *Modo Club*).
