@@ -110,6 +110,16 @@
     dlc: { label: "DLC gratuito", className: "badge-dlc" }
   };
 
+  // Rutinas del MOD distintas de la clásica: etiqueta y término extra para YouTube
+  const VARIANTS = {
+    Alternativa: { label: "Versión alternativa", search: "alternate" },
+    Mashup: { label: "Mashup", search: "mashup" },
+    Fan: { label: "Versión Fan", search: "fanmade" },
+    VIP: { label: "Versión VIP", search: "vip" },
+    "Double Rumble": { label: "Double Rumble" },
+    "Flying Steps": { label: "Coreografía Flying Steps", search: "flying steps" }
+  };
+
   const icon = (d) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
   const ICONS = {
@@ -182,7 +192,31 @@
   }
 
   function makeSongKey(gameId, song) {
-    return `${gameId}::${normalizeText(song.title)}::${normalizeText(song.artist)}`;
+    const key = `${gameId}::${normalizeText(song.title)}::${normalizeText(song.artist)}`;
+    return song.variant ? `${key}::${normalizeText(song.variant)}` : key;
+  }
+
+  function variantLabel(song) {
+    if (!song.variant) return "";
+    return VARIANTS[song.variant] ? VARIANTS[song.variant].label : song.variant;
+  }
+
+  function artistLine(song) {
+    return [song.artist, variantLabel(song)].filter(Boolean).join(" · ");
+  }
+
+  function yearLabel(song) {
+    return song.year || "Año desconocido";
+  }
+
+  function youtubeUrlFor(game, song, extraTerm) {
+    const variant = VARIANTS[song.variant];
+    return buildYoutubeUrl(
+      game.ytTitle || game.title,
+      song.title,
+      song.artist,
+      extraTerm || (variant && variant.search)
+    );
   }
 
   function indexAllSongs() {
@@ -192,6 +226,40 @@
         song._index = idx;
         song._key = makeSongKey(game.id, song);
         songLookup.set(song._key, { game, song });
+      });
+    });
+    markSharedSongs();
+  }
+
+  // Identifica un mismo tema aunque cada juego escriba distinto el título o los invitados
+  function sameSongId(song) {
+    const clean = (str) => normalizeText(str).replace(/[^a-z0-9]/g, "");
+    const mainArtist = normalizeText(song.artist)
+      .split(/\s+(?:ft\.?|feat\.?|x|and|vs\.?)\s+|\s*[&,]\s*/)[0]
+      .replace(/^the\s+/, "");
+    return `${clean(song.title.replace(/\([^)]*\)/g, ""))}::${clean(mainArtist)}`;
+  }
+
+  // Anota en cada canción en qué otros juegos aparece (y con qué versión, si no es la clásica)
+  function markSharedSongs() {
+    const byId = new Map();
+    songLookup.forEach((entry) => {
+      const id = sameSongId(entry.song);
+      if (!byId.has(id)) byId.set(id, []);
+      byId.get(id).push(entry);
+    });
+
+    byId.forEach((entries) => {
+      entries.forEach(({ game, song }) => {
+        const others = new Map();
+        entries.forEach((other) => {
+          if (other.game === game) return;
+          if (!others.has(other.game)) others.set(other.game, []);
+          others.get(other.game).push(variantLabel(other.song));
+        });
+        song._alsoIn = Array.from(others, ([otherGame, variants]) =>
+          variants.every(Boolean) ? `${otherGame.shortName} (${variants.join(", ")})` : otherGame.shortName
+        ).join(", ");
       });
     });
   }
@@ -711,7 +779,7 @@
     const totalGames = groups.length;
 
     els.playlistSortBtn.textContent =
-      state.playlistSort === "count" ? "Orden: Más temas primero" : "Orden: JD 3 → 2018";
+      state.playlistSort === "count" ? "Orden: Más temas primero" : "Orden: por catálogo";
 
     if (totalSongs === 0) {
       els.playlistSubtitle.textContent = "Armá tu sesión agrupada por juego";
@@ -757,7 +825,7 @@
           .map((song) => {
             const key = escapeHtml(song._key);
             const tile = tileStyle(song.title);
-            const ytUrl = buildYoutubeUrl(game.title, song.title, song.artist);
+            const ytUrl = youtubeUrlFor(game, song);
             const isCurrent = audioState.activeKey === song._key;
             const isPlaying = isCurrent && audioState.isPlaying;
             const isLoading = isCurrent && audioState.isLoading;
@@ -773,7 +841,8 @@
                 </div>
                 <div class="cart-info">
                   <div class="cart-song-title">${escapeHtml(song.title)}</div>
-                  <div class="cart-song-sub">${escapeHtml(song.artist)} · ${escapeHtml(song.year)}</div>
+                  <div class="cart-song-sub">${escapeHtml(artistLine(song))} · ${escapeHtml(yearLabel(song))}</div>
+                  ${song._alsoIn ? `<div class="cart-song-sub">También en: ${escapeHtml(song._alsoIn)}</div>` : ""}
                 </div>
                 <div class="cart-item-actions">
                   <button
@@ -858,7 +927,7 @@
     groups.forEach(({ game, songs }) => {
       lines.push(`=== ${game.title} (${songs.length}) ===`);
       songs.forEach((song) => {
-        lines.push(`- ${song.title} — ${song.artist}`);
+        lines.push(`- ${song.title} — ${artistLine(song)}`);
       });
       lines.push("");
     });
@@ -1218,8 +1287,8 @@
 
     els.playerTitle.textContent = activeSong.title;
     els.playerGameBadge.textContent = activeGame.shortName;
-    els.playerArtist.textContent = activeSong.artist;
-    els.playerYoutubeLink.href = buildYoutubeUrl(activeGame.title, activeSong.title, activeSong.artist);
+    els.playerArtist.textContent = artistLine(activeSong);
+    els.playerYoutubeLink.href = youtubeUrlFor(activeGame, activeSong);
 
     if (isLoading) {
       els.playerPlayPause.innerHTML = ICONS.spinner;
@@ -1521,6 +1590,7 @@
         song.artist,
         song.coverOf || "",
         song.year || "",
+        variantLabel(song),
         song.unlockInfo || "",
         song.alternate ? `${song.alternate.name} ${song.alternate.howTo}` : "",
         game.title,
@@ -1617,6 +1687,24 @@
       tags.push(`<span class="${badge.className}">${badge.label}</span>`);
     }
 
+    if (song.variant) {
+      tags.push(`<span class="badge-alt">${escapeHtml(variantLabel(song))}</span>`);
+    }
+
+    if (song.noVideo) {
+      tags.push('<span class="badge-dlc">Sin video</span>');
+    }
+
+    if (song.repeated) {
+      unlockEntries.push('<p class="unlock-entry">Figura dos veces en esta lista.</p>');
+    }
+
+    if (song._alsoIn) {
+      unlockEntries.push(
+        `<p class="unlock-entry"><strong>También está en:</strong> ${escapeHtml(song._alsoIn)}</p>`
+      );
+    }
+
     if (song.unlockInfo) {
       unlockEntries.push(
         `<p class="unlock-entry"><strong>Cómo obtenerla:</strong> ${escapeHtml(song.unlockInfo)}</p>`
@@ -1630,9 +1718,9 @@
       );
     }
 
-    const ytMainUrl = buildYoutubeUrl(game.title, song.title, song.artist);
+    const ytMainUrl = youtubeUrlFor(game, song);
     const ytAltUrl = song.alternate
-      ? buildYoutubeUrl(game.title, song.title, song.artist, song.alternate.name.replace(/^Versión\s+/i, ""))
+      ? youtubeUrlFor(game, song, song.alternate.name.replace(/^Versión\s+/i, ""))
       : null;
 
     const coverOfHtml = song.coverOf
@@ -1668,7 +1756,7 @@
         </div>
         ${buildSongActionsHtml(song)}
         <div class="song-body">
-          <p class="song-artist">${escapeHtml(song.artist)} <span class="song-year">· ${escapeHtml(song.year)}</span>${coverOfHtml}</p>
+          <p class="song-artist">${escapeHtml(song.artist)} <span class="song-year">· ${escapeHtml(yearLabel(song))}</span>${coverOfHtml}</p>
           ${tagsHtml}
           ${unlockEntries.join("")}
           <div class="song-links">
@@ -1770,16 +1858,26 @@
             ? `${game.songs.length} canciones`
             : `${songs.length} de ${game.songs.length} canciones`;
 
+        let metaText = `${game.releaseDate} · ${countLabel}`;
+        if (game.listName) {
+          metaText = `Instalá la lista «${game.listName}» desde el disco de soporte · ${countLabel}`;
+        } else if (game.mod) {
+          metaText = `Mod para PS3 · ${countLabel}`;
+        }
+        const infoHtml = game.mod
+          ? ""
+          : `<div class="game-info">
+              <p><strong>${escapeHtml(game.releaseNote)}</strong>${escapeHtml(game.ps3Summary)}</p>
+              <p><strong>Desbloqueables</strong>${escapeHtml(game.unlockGuide)}</p>
+            </div>`;
+
         return `
           <section class="game-section" id="${escapeHtml(game.id)}" style="--game-accent:${game.accent};--game-accent-2:${game.accent2}">
             <div class="game-heading">
               <h2 class="game-title">${escapeHtml(game.title)}</h2>
-              <p class="game-meta">${escapeHtml(game.releaseDate)} · ${escapeHtml(countLabel)}</p>
+              <p class="game-meta">${escapeHtml(metaText)}</p>
             </div>
-            <div class="game-info">
-              <p><strong>${escapeHtml(game.releaseNote)}</strong>${escapeHtml(game.ps3Summary)}</p>
-              <p><strong>Desbloqueables</strong>${escapeHtml(game.unlockGuide)}</p>
-            </div>
+            ${infoHtml}
 
             <div class="songs-grid">
               ${cardsHtml}
@@ -1793,7 +1891,7 @@
   }
 
   function renderRandomSpotlight(pick) {
-    const ytUrl = buildYoutubeUrl(pick.game.title, pick.song.title, pick.song.artist);
+    const ytUrl = youtubeUrlFor(pick.game, pick.song);
     const listenBtn = getListenBtnContent(pick.song._key);
     const key = escapeHtml(pick.song._key);
     const inCart = isInPlaylist(pick.song._key);
@@ -1814,7 +1912,7 @@
         <div class="spotlight-info">
           <span class="spotlight-kicker">Te tocó, de ${escapeHtml(pick.game.title)}</span>
           <span class="spotlight-title">${escapeHtml(pick.song.title)}</span>
-          <span class="spotlight-sub">${escapeHtml(pick.song.artist)} (${escapeHtml(pick.song.year)})${escapeHtml(extraNote)}</span>
+          <span class="spotlight-sub">${escapeHtml(artistLine(pick.song))} (${escapeHtml(yearLabel(pick.song))})${escapeHtml(extraNote)}</span>
         </div>
       </div>
       <div class="spotlight-actions">

@@ -194,6 +194,12 @@ h3 {
   padding: 3px;
 }
 
+@media (min-width: 721px) {
+  .game-tabs {
+    flex-wrap: wrap;
+  }
+}
+
 .game-tab {
   flex: 0 0 auto;
   display: inline-flex;
