@@ -459,7 +459,7 @@
     audioState.isLoading = true;
     audioState.isPlaying = false;
 
-    setPlayerCover("");
+    setPlayerCover(song.cover || "");
     els.playerStatus.textContent = "· Buscando adelanto...";
     els.playerCurrentTime.textContent = "0:00";
     els.playerDuration.textContent = "0:30";
@@ -477,7 +477,9 @@
       return;
     }
 
-    setPlayerCover(preview.artwork);
+    if (!song.cover && preview.artwork) {
+      setPlayerCover(preview.artwork);
+    }
     audioState.audio.src = preview.previewUrl;
     audioState.audio.currentTime = 0;
 
@@ -748,10 +750,15 @@
     const listenBtn = getListenBtnContent(song._key);
     const tile = tileStyle(song.title);
     const key = escapeHtml(song._key);
+    const coverImgHtml = song.cover
+      ? `<img class="cover-img" src="${escapeHtml(song.cover)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`
+      : "";
+    const hasImgClass = song.cover ? "has-img" : "";
 
     return `
       <article class="song-card ${isPlayingCard}" data-song-key="${key}">
-        <div class="cover ${tile.shape}" style="${tile.style}" data-song-key="${key}">
+        <div class="cover ${tile.shape} ${hasImgClass}" style="${tile.style}" data-song-key="${key}">
+          ${coverImgHtml}
           <span class="song-index">${String(index + 1).padStart(2, "0")}</span>
           <h3 class="song-title">${escapeHtml(song.title)}</h3>
           <button type="button" class="${listenBtn.cls}" data-song-key="${key}" title="Escuchar adelanto de 30s">
@@ -844,11 +851,18 @@
       ? ` · Incluye ${pick.song.alternate.name}`
       : "";
 
+    const spotlightImgHtml = pick.song.cover
+      ? `<img class="spotlight-cover" src="${escapeHtml(pick.song.cover)}" alt="" decoding="async" referrerpolicy="no-referrer" />`
+      : "";
+
     els.randomSpotlight.innerHTML = `
-      <div class="spotlight-info">
-        <span class="spotlight-kicker">Te tocó, de ${escapeHtml(pick.game.title)}</span>
-        <span class="spotlight-title">${escapeHtml(pick.song.title)}</span>
-        <span class="spotlight-sub">${escapeHtml(pick.song.artist)} (${escapeHtml(pick.song.year)})${escapeHtml(extraNote)}</span>
+      <div class="spotlight-main">
+        ${spotlightImgHtml}
+        <div class="spotlight-info">
+          <span class="spotlight-kicker">Te tocó, de ${escapeHtml(pick.game.title)}</span>
+          <span class="spotlight-title">${escapeHtml(pick.song.title)}</span>
+          <span class="spotlight-sub">${escapeHtml(pick.song.artist)} (${escapeHtml(pick.song.year)})${escapeHtml(extraNote)}</span>
+        </div>
       </div>
       <div class="spotlight-actions">
         <button type="button" class="${listenBtn.cls}" data-song-key="${escapeHtml(pick.song._key)}">
@@ -958,6 +972,21 @@
 
     els.catalog.addEventListener("click", handleListenClick);
     els.randomSpotlight.addEventListener("click", handleListenClick);
+
+    // Si falla alguna portada del CDN, ocultamos la imagen y queda la tapa de color plano
+    const handleCoverError = (e) => {
+      const img = e.target;
+      if (!(img instanceof HTMLImageElement)) return;
+      if (img.classList.contains("cover-img")) {
+        const cover = img.closest(".cover");
+        if (cover) cover.classList.remove("has-img");
+        img.remove();
+      } else if (img.classList.contains("spotlight-cover")) {
+        img.remove();
+      }
+    };
+    els.catalog.addEventListener("error", handleCoverError, true);
+    els.randomSpotlight.addEventListener("error", handleCoverError, true);
 
     window.addEventListener(
       "scroll",
