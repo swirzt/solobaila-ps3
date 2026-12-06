@@ -2,22 +2,28 @@
  * Juegos que se agregan a la PS3 con mods, además de los discos originales de songs.js:
  * - Just Dance 2019 a 2022: cada uno es un juego aparte.
  * - Just Dance Unlimited: cada lista que se instala desde el disco de soporte es un "juego".
- * El listado sale de los archivos de cada mod; años y portadas, de justdance.fandom.com.
+ * El listado sale de los archivos de cada mod; años y portadas, de justdance.fandom.com,
+ * y las descripciones y fallos conocidos, de just-dance-mod.fandom.com.
  *
  * listName: lista de Unlimited a instalar desde el disco de soporte
  * variant : rutina distinta de la clásica (Alternativa, Mashup, Fan, VIP...)
  * noVideo : el mod no trae el video de la canción
  * repeated: figura dos veces en la misma lista
+ * note    : detalle o fallo conocido de la canción en el mod
  */
 
 GAMES_DATA.push(...[
   {
     "id": "jd2019",
     "mod": true,
-    "shortName": "JD 2019",
-    "title": "Just Dance 2019",
+    "shortName": "MOD JD 2019",
+    "title": "MOD: Just Dance 2019",
     "accent": "#d9138a",
     "accent2": "#00c2c7",
+    "ytTitle": "Just Dance 2019",
+    "releaseNote": "Mod de Just Dance 2018",
+    "ps3Summary": "Mod hecho por Just Antonio (también conocido como Lova) sobre Just Dance 2018, el último disco oficial de la consola. Lleva las canciones de Just Dance 2019 a la PS3.",
+    "unlockGuide": "Es un trabajo de fans, sin soporte de Ubisoft, y necesita una PS3 modificada (HEN o CFW).",
     "songs": [
       {
         "title": "A Little Party Never Killed Nobody (All We Got)",
@@ -456,10 +462,14 @@ GAMES_DATA.push(...[
   {
     "id": "jd2020",
     "mod": true,
-    "shortName": "JD 2020",
-    "title": "Just Dance 2020",
+    "shortName": "MOD JD 2020",
+    "title": "MOD: Just Dance 2020",
     "accent": "#6a2cd9",
     "accent2": "#ff5fa2",
+    "ytTitle": "Just Dance 2020",
+    "releaseNote": "Mod de Just Dance 2018",
+    "ps3Summary": "Mod hecho por Just Antonio (también conocido como Lova) sobre Just Dance 2018, el último disco oficial de la consola. Lleva las canciones de Just Dance 2020 a la PS3. Salió el 5 de noviembre de 2019.",
+    "unlockGuide": "Es un trabajo de fans, sin soporte de Ubisoft, y necesita una PS3 modificada (HEN o CFW).",
     "songs": [
       {
         "title": "365",
@@ -898,10 +908,14 @@ GAMES_DATA.push(...[
   {
     "id": "jd2021",
     "mod": true,
-    "shortName": "JD 2021",
-    "title": "Just Dance 2021",
+    "shortName": "MOD JD 2021",
+    "title": "MOD: Just Dance 2021",
     "accent": "#ff4d00",
     "accent2": "#8a2be2",
+    "ytTitle": "Just Dance 2021",
+    "releaseNote": "Mod de Just Dance 2018",
+    "ps3Summary": "Mod hecho por Just Antonio (también conocido como Lova) sobre Just Dance 2018, el último disco oficial de la consola. Lleva las canciones de Just Dance 2021 a la PS3.",
+    "unlockGuide": "Es un trabajo de fans, sin soporte de Ubisoft, y necesita una PS3 modificada (HEN o CFW).",
     "songs": [
       {
         "title": "Adore You",
@@ -1345,10 +1359,14 @@ GAMES_DATA.push(...[
   {
     "id": "jd2022",
     "mod": true,
-    "shortName": "JD 2022",
-    "title": "Just Dance 2022",
+    "shortName": "MOD JD 2022",
+    "title": "MOD: Just Dance 2022",
     "accent": "#e0004d",
     "accent2": "#00a3ff",
+    "ytTitle": "Just Dance 2022",
+    "releaseNote": "Mod de Just Dance 2018",
+    "ps3Summary": "Mod hecho por Just Antonio (también conocido como Lova) sobre Just Dance 2018, el último disco oficial de la consola. Lleva las canciones de Just Dance 2022 a la PS3. El siguiente, Just Dance 2023, se canceló antes de la versión final por quejas sobre el puntaje.",
+    "unlockGuide": "Es un trabajo de fans, sin soporte de Ubisoft, y necesita una PS3 modificada (HEN o CFW).",
     "songs": [
       {
         "title": "Baianá",
@@ -1728,6 +1746,9 @@ GAMES_DATA.push(...[
     "ytTitle": "Just Dance",
     "accent": "#e6007e",
     "accent2": "#ffd000",
+    "releaseNote": "Lista de Just Dance Unlimited",
+    "ps3Summary": "Canciones del primer Just Dance (2009), un juego que no salió en PS3.",
+    "unlockGuide": "Just Dance Unlimited para PS3 es un mod de Just Dance 2018 hecho por Just Antonio. Funciona sin internet y las listas se cambian instalando su paquete (PKG) desde el disco de soporte. Necesita una PS3 modificada (HEN o CFW).",
     "songs": [
       {
         "title": "Acceptable In The 80s",
@@ -1863,6 +1884,9 @@ GAMES_DATA.push(...[
     "ytTitle": "Just Dance",
     "accent": "#7b2dff",
     "accent2": "#00d0ff",
+    "releaseNote": "Lista de Just Dance Unlimited",
+    "ps3Summary": "Canciones de Just Dance 2 (2010), un juego que no salió en PS3.",
+    "unlockGuide": "Just Dance Unlimited para PS3 es un mod de Just Dance 2018 hecho por Just Antonio. Funciona sin internet y las listas se cambian instalando su paquete (PKG) desde el disco de soporte. Necesita una PS3 modificada (HEN o CFW).",
     "songs": [
       {
         "title": "A-Punk",
@@ -1947,7 +1971,8 @@ GAMES_DATA.push(...[
         "artist": "Justice",
         "year": 2007,
         "unlockType": "base",
-        "cover": "https://static.wikia.nocookie.net/justdance/images/f/f0/Dance_jdu_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20220630165327"
+        "cover": "https://static.wikia.nocookie.net/justdance/images/f/f0/Dance_jdu_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20220630165327",
+        "note": "En este mod muestra los pictogramas de Come On Eileen."
       },
       {
         "title": "Dagomba",
@@ -1968,7 +1993,8 @@ GAMES_DATA.push(...[
         "artist": "Katy Perry",
         "year": 2010,
         "unlockType": "base",
-        "cover": "https://static.wikia.nocookie.net/justdance/images/8/8a/Firework_jdu_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20200624131429"
+        "cover": "https://static.wikia.nocookie.net/justdance/images/8/8a/Firework_jdu_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20200624131429",
+        "note": "En este mod el puntaje está desincronizado."
       },
       {
         "title": "Funkytown",
@@ -2233,6 +2259,9 @@ GAMES_DATA.push(...[
     "ytTitle": "Just Dance",
     "accent": "#ff1493",
     "accent2": "#00c8ff",
+    "releaseNote": "Lista de Just Dance Unlimited",
+    "ps3Summary": "Canciones de Just Dance 3.",
+    "unlockGuide": "Just Dance Unlimited para PS3 es un mod de Just Dance 2018 hecho por Just Antonio. Funciona sin internet y las listas se cambian instalando su paquete (PKG) desde el disco de soporte. Necesita una PS3 modificada (HEN o CFW).",
     "songs": [
       {
         "title": "Airplanes",
@@ -2530,6 +2559,9 @@ GAMES_DATA.push(...[
     "ytTitle": "Just Dance",
     "accent": "#ff2e97",
     "accent2": "#ffd000",
+    "releaseNote": "Lista de Just Dance Unlimited",
+    "ps3Summary": "Canciones de Just Dance 4.",
+    "unlockGuide": "Just Dance Unlimited para PS3 es un mod de Just Dance 2018 hecho por Just Antonio. Funciona sin internet y las listas se cambian instalando su paquete (PKG) desde el disco de soporte. Necesita una PS3 modificada (HEN o CFW).",
     "songs": [
       {
         "title": "Aserejé (The Ketchup Song)",
@@ -2885,6 +2917,9 @@ GAMES_DATA.push(...[
     "ytTitle": "Just Dance",
     "accent": "#00c9a7",
     "accent2": "#ff5c77",
+    "releaseNote": "Lista de Just Dance Unlimited",
+    "ps3Summary": "Canciones que se vendían aparte como contenido descargable de Just Dance 2014 y 2015.",
+    "unlockGuide": "Just Dance Unlimited para PS3 es un mod de Just Dance 2018 hecho por Just Antonio. Funciona sin internet y las listas se cambian instalando su paquete (PKG) desde el disco de soporte. Necesita una PS3 modificada (HEN o CFW).",
     "songs": [
       {
         "title": "#thatPOWER",
@@ -3167,6 +3202,9 @@ GAMES_DATA.push(...[
     "ytTitle": "Just Dance",
     "accent": "#ff6b00",
     "accent2": "#ff1e8e",
+    "releaseNote": "Lista de Just Dance Unlimited",
+    "ps3Summary": "Exclusivas del servicio online Just Dance Unlimited de la época de 2016 a 2018, al que la PS3 no tenía acceso.",
+    "unlockGuide": "Just Dance Unlimited para PS3 es un mod de Just Dance 2018 hecho por Just Antonio. Funciona sin internet y las listas se cambian instalando su paquete (PKG) desde el disco de soporte. Necesita una PS3 modificada (HEN o CFW).",
     "songs": [
       {
         "title": "Ain't My Fault",
@@ -3715,6 +3753,9 @@ GAMES_DATA.push(...[
     "ytTitle": "Just Dance",
     "accent": "#00b8d9",
     "accent2": "#7c3aed",
+    "releaseNote": "Lista de Just Dance Unlimited",
+    "ps3Summary": "Exclusivas del servicio online Just Dance Unlimited de la época de 2019 a 2021.",
+    "unlockGuide": "Just Dance Unlimited para PS3 es un mod de Just Dance 2018 hecho por Just Antonio. Funciona sin internet y las listas se cambian instalando su paquete (PKG) desde el disco de soporte. Necesita una PS3 modificada (HEN o CFW).",
     "songs": [
       {
         "title": "10.000 Luchtballonnen",
@@ -4125,6 +4166,9 @@ GAMES_DATA.push(...[
     "ytTitle": "Just Dance",
     "accent": "#ff007f",
     "accent2": "#6a00ff",
+    "releaseNote": "Lista de Just Dance Unlimited",
+    "ps3Summary": "Exclusivas del servicio online Just Dance Unlimited de 2022.",
+    "unlockGuide": "Just Dance Unlimited para PS3 es un mod de Just Dance 2018 hecho por Just Antonio. Funciona sin internet y las listas se cambian instalando su paquete (PKG) desde el disco de soporte. Necesita una PS3 modificada (HEN o CFW).",
     "songs": [
       {
         "title": "A La Folie",
@@ -4249,6 +4293,9 @@ GAMES_DATA.push(...[
     "ytTitle": "Just Dance",
     "accent": "#2f6bff",
     "accent2": "#ff5fae",
+    "releaseNote": "Lista de Just Dance Unlimited",
+    "ps3Summary": "Canciones de ABBA: You Can Dance (2011), un juego que no salió en PS3.",
+    "unlockGuide": "Just Dance Unlimited para PS3 es un mod de Just Dance 2018 hecho por Just Antonio. Funciona sin internet y las listas se cambian instalando su paquete (PKG) desde el disco de soporte. Necesita una PS3 modificada (HEN o CFW).",
     "songs": [
       {
         "title": "Dancing Queen",
@@ -4359,6 +4406,9 @@ GAMES_DATA.push(...[
     "ytTitle": "Just Dance",
     "accent": "#f57a00",
     "accent2": "#00a58e",
+    "releaseNote": "Lista de Just Dance Unlimited",
+    "ps3Summary": "Canciones de la saga Just Dance Kids.",
+    "unlockGuide": "Just Dance Unlimited para PS3 es un mod de Just Dance 2018 hecho por Just Antonio. Funciona sin internet y las listas se cambian instalando su paquete (PKG) desde el disco de soporte. Necesita una PS3 modificada (HEN o CFW).",
     "songs": [
       {
         "title": "A Pirate You Shall Be",

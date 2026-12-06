@@ -1699,6 +1699,10 @@
       unlockEntries.push('<p class="unlock-entry">Figura dos veces en esta lista.</p>');
     }
 
+    if (song.note) {
+      unlockEntries.push(`<p class="unlock-entry">${escapeHtml(song.note)}</p>`);
+    }
+
     if (song._alsoIn) {
       unlockEntries.push(
         `<p class="unlock-entry"><strong>También está en:</strong> ${escapeHtml(song._alsoIn)}</p>`
@@ -1864,12 +1868,7 @@
         } else if (game.mod) {
           metaText = `Mod para PS3 · ${countLabel}`;
         }
-        const infoHtml = game.mod
-          ? ""
-          : `<div class="game-info">
-              <p><strong>${escapeHtml(game.releaseNote)}</strong>${escapeHtml(game.ps3Summary)}</p>
-              <p><strong>Desbloqueables</strong>${escapeHtml(game.unlockGuide)}</p>
-            </div>`;
+        const guideTitle = game.mod ? "Para tener en cuenta" : "Desbloqueables";
 
         return `
           <section class="game-section" id="${escapeHtml(game.id)}" style="--game-accent:${game.accent};--game-accent-2:${game.accent2}">
@@ -1877,7 +1876,10 @@
               <h2 class="game-title">${escapeHtml(game.title)}</h2>
               <p class="game-meta">${escapeHtml(metaText)}</p>
             </div>
-            ${infoHtml}
+            <div class="game-info">
+              <p><strong>${escapeHtml(game.releaseNote)}</strong>${escapeHtml(game.ps3Summary)}</p>
+              <p><strong>${guideTitle}</strong>${escapeHtml(game.unlockGuide)}</p>
+            </div>
 
             <div class="songs-grid">
               ${cardsHtml}

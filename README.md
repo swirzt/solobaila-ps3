@@ -20,7 +20,7 @@ En total son **914 canciones en 21 juegos**.
 
 ### Mods por año (232 canciones)
 
-Cada uno figura como un juego aparte: **Just Dance 2019** (60), **2020** (60), **2021** (61) y **2022** (51).
+Cada uno figura como un juego aparte: **Just Dance 2019** (60), **2020** (60), **2021** (61) y **2022** (51). Son mods hechos por Just Antonio (Lova) sobre Just Dance 2018.
 
 ### MOD Just Dance Unlimited (366 canciones)
 
@@ -58,7 +58,7 @@ Cada lista que se instala desde el disco de soporte figura como un juego más, p
 | `songs.js` | Discos originales |
 | `mod-songs.js` | Mods de 2019 a 2022 y listas de Unlimited |
 
-El listado de los mods sale de los archivos instalados en la consola. Los años y las portadas vienen de la [wiki de Just Dance en Fandom](https://justdance.fandom.com/).
+El listado de los mods sale de los archivos instalados en la consola. Los años y las portadas vienen de la [wiki de Just Dance en Fandom](https://justdance.fandom.com/); las descripciones de los mods y los fallos conocidos, de la [wiki de mods de Just Dance](https://just-dance-mod.fandom.com/).
 
 Cuando falta un dato se usa un valor por defecto: **"Año desconocido"** o una tapa de color con el título. Hoy no tienen portada *Better Call The Handyman*, *Fraggle Rock Theme*, *Just Mario* ni *Habibi Yaeni*; tampoco tienen año las tres primeras, *Sports 'Til I Drop* ni *Tales Of The Cauldron*.
 
@@ -74,6 +74,7 @@ Cada canción es un objeto dentro de `songs` del juego que corresponda. Solo `ti
   "unlockType": "base",
   "variant": "Alternativa", // opcional: rutina distinta de la clásica
   "noVideo": true,          // opcional: el mod no trae el video
+  "note": "...",            // opcional: detalle o fallo conocido
   "cover": "https://..."    // opcional
 }
 ```
