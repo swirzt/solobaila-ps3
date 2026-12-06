@@ -80,6 +80,12 @@ Cada canción es un objeto dentro de `songs` del juego que corresponda. Solo `ti
 
 Las repetidas se detectan solas por título y artista principal. Al cambiar un archivo `.js` o `.css`, subí el número de `?v=` en `index.html` para que los navegadores no usen la copia vieja.
 
+## Compartir y buscadores
+
+`index.html` tiene las etiquetas Open Graph y Twitter Card, los datos estructurados (JSON-LD) y las palabras clave; `robots.txt` y `sitemap.xml` permiten indexar el sitio. La imagen de vista previa es `og-image.png` (1200×630).
+
+La cantidad de canciones y juegos está escrita a mano en esas etiquetas, en el texto de portada y en la imagen: si cambia el catálogo, hay que actualizarla.
+
 ## Publicar en GitHub Pages
 
 1. Subí los cambios a la rama `main`.
