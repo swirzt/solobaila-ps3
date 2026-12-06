@@ -25,6 +25,7 @@
   <header class="masthead">
     <div class="container">
       <div class="masthead-top">
+        <button id="memoryBtn" class="theme-btn" type="button">Memoria local</button>
         <button id="themeToggle" class="theme-btn" type="button">Tema claro</button>
       </div>
       <div class="masthead-main">
@@ -58,14 +59,25 @@
 
         <div class="filter-group" id="filterGroup" role="group" aria-label="Filtrar por tipo">
           <button type="button" class="filter-chip active" data-filter="all">Todas</button>
+          <button type="button" class="filter-chip" data-filter="favorites">Favoritas <span class="chip-count" data-count-for="favorites" hidden></span></button>
           <button type="button" class="filter-chip" data-filter="unlockable">Desbloqueables</button>
           <button type="button" class="filter-chip" data-filter="alternate">Con alterna</button>
           <button type="button" class="filter-chip" data-filter="special">Bonus y regionales</button>
+          <button type="button" class="filter-chip" data-filter="played">Ya jugadas <span class="chip-count" data-count-for="played" hidden></span></button>
+          <button type="button" class="filter-chip" data-filter="hidden">Ocultas <span class="chip-count" data-count-for="hidden" hidden></span></button>
         </div>
 
-        <button id="randomBtn" class="random-btn" type="button" title="Elegir una canción al azar de la vista actual">
-          Al azar
-        </button>
+        <div class="toolbar-actions">
+          <button id="playlistBtn" class="playlist-btn" type="button" aria-haspopup="dialog" aria-controls="playlistDrawer" title="Ver mi lista de canciones para jugar agrupada por juego">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7.2 14.8l.03-.12L8.1 13h7.45a2 2 0 0 0 1.75-1.03L21 5.16 19.25 4.2 15.55 11H8.53L4.27 2H1v2h2l3.6 7.59-1.35 2.44A2 2 0 0 0 7 17h12v-2H7.42a.25.25 0 0 1-.22-.2z"/></svg>
+            <span>Mi lista</span>
+            <span id="playlistCount" class="playlist-count">0</span>
+          </button>
+
+          <button id="randomBtn" class="random-btn" type="button" title="Elegir una canción al azar de la vista actual">
+            Al azar
+          </button>
+        </div>
       </div>
 
       <!-- Resultado de canción aleatoria -->
@@ -192,6 +204,28 @@
         </div>
 
         <button
+          id="playerCartBtn"
+          class="player-icon-btn"
+          type="button"
+          title="Sumar a mi lista"
+          aria-label="Sumar a mi lista"
+          aria-pressed="false"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9h2V6h3V4h-3V1h-2v3H8v2h3v3zm-4 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-9.8-3.2.03-.12L8.1 13h7.45a2 2 0 0 0 1.75-1.03L21 5.16 19.25 4.2 15.55 11H8.53L4.27 2H1v2h2l3.6 7.59-1.35 2.44A2 2 0 0 0 7 17h12v-2H7.42a.25.25 0 0 1-.22-.2z"/></svg>
+        </button>
+
+        <button
+          id="playerFavBtn"
+          class="player-icon-btn"
+          type="button"
+          title="Marcar como favorita"
+          aria-label="Marcar como favorita"
+          aria-pressed="false"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 17.27 6.18 3.73-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+        </button>
+
+        <button
           id="playerNextRandom"
           class="player-icon-btn"
           type="button"
@@ -225,7 +259,95 @@
     </div>
   </aside>
 
-  <!-- BOTÓN VOLVER ARRIBA -->
+  <!-- PANEL LATERAL: CARRITO / PLAYLIST AGRUPADA POR JUEGO -->
+  <div id="playlistBackdrop" class="drawer-backdrop" hidden></div>
+  <aside
+    id="playlistDrawer"
+    class="drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="playlistDrawerTitle"
+    hidden
+  >
+    <div class="drawer-header">
+      <div>
+        <h2 id="playlistDrawerTitle" class="drawer-title">Mi lista para jugar</h2>
+        <p id="playlistSubtitle" class="drawer-subtitle"></p>
+      </div>
+      <button id="playlistClose" class="drawer-close" type="button" aria-label="Cerrar mi lista">×</button>
+    </div>
+
+    <div id="playlistTools" class="drawer-tools" hidden>
+      <button id="playlistSortBtn" class="drawer-tool-btn" type="button" title="Cambiar orden de los juegos">
+        Orden: JD 3 → 2018
+      </button>
+      <div class="drawer-tools-right">
+        <button id="playlistCopyBtn" class="drawer-tool-btn" type="button" title="Copiar lista agrupada por juego">
+          Copiar
+        </button>
+        <button id="playlistClearBtn" class="drawer-tool-btn is-danger" type="button" title="Vaciar toda la lista">
+          Vaciar
+        </button>
+      </div>
+    </div>
+
+    <div id="playlistBody" class="drawer-body"></div>
+  </aside>
+
+  <!-- MODAL: MEMORIA LOCAL DEL DISPOSITIVO -->
+  <div id="memoryModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="memoryModalTitle">
+      <div class="modal-header">
+        <h2 id="memoryModalTitle" class="drawer-title">Memoria local</h2>
+        <button id="memoryClose" class="drawer-close" type="button" aria-label="Cerrar memoria local">×</button>
+      </div>
+      <p class="modal-note">
+        Tu lista, favoritas, ya jugadas y ocultas se guardan únicamente en este dispositivo (<code>localStorage</code>),
+        sin cuentas ni servidores.
+      </p>
+      <div id="memoryStats" class="memory-stats"></div>
+      <div class="memory-section">
+        <h3>Limpiar por categoría</h3>
+        <div class="memory-actions">
+          <button type="button" class="memory-action-btn" data-memory-clear="playlist">Vaciar mi lista</button>
+          <button type="button" class="memory-action-btn" data-memory-clear="played">Desmarcar ya jugadas</button>
+          <button type="button" class="memory-action-btn" data-memory-clear="hidden">Mostrar ocultas</button>
+          <button type="button" class="memory-action-btn" data-memory-clear="favorites">Quitar favoritas</button>
+          <button type="button" class="memory-action-btn is-danger" data-memory-clear="all">Borrar toda la memoria</button>
+        </div>
+      </div>
+      <div class="memory-section">
+        <h3>Copia de seguridad</h3>
+        <div class="memory-actions">
+          <button type="button" class="memory-action-btn" id="memoryExportBtn">Descargar respaldo (.json)</button>
+          <button type="button" class="memory-action-btn" id="memoryImportBtn">Importar respaldo (.json)</button>
+          <input type="file" id="memoryImportInput" accept="application/json,.json" hidden />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIFICACIÓN BREVE CON DESHACER -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toastMessage" class="toast-message"></span>
+    <button id="toastUndo" class="toast-undo" type="button" hidden>Deshacer</button>
+  </div>
+
+  <!-- BOTÓN FLOTANTE DE MI LISTA + VOLVER ARRIBA -->
+  <button
+    id="playlistFab"
+    class="playlist-fab"
+    type="button"
+    hidden
+    aria-haspopup="dialog"
+    aria-controls="playlistDrawer"
+    aria-label="Abrir mi lista para jugar"
+    title="Abrir mi lista para jugar"
+  >
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7.2 14.8l.03-.12L8.1 13h7.45a2 2 0 0 0 1.75-1.03L21 5.16 19.25 4.2 15.55 11H8.53L4.27 2H1v2h2l3.6 7.59-1.35 2.44A2 2 0 0 0 7 17h12v-2H7.42a.25.25 0 0 1-.22-.2z"/></svg>
+    <span id="playlistFabCount">0</span>
+  </button>
+
   <button id="backToTop" class="back-to-top" type="button" hidden aria-label="Volver arriba" title="Volver arriba">
     ↑
   </button>

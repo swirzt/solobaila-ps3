@@ -1,10 +1,24 @@
 (() => {
   "use strict";
 
+  const MEMORY_STORAGE_KEY = "solobaila-memory-v1";
+  const PLAYLIST_SORT_KEY = "solobaila-playlist-sort";
+
   const state = {
     selectedGame: "all",
     filter: "all",
-    query: ""
+    query: "",
+    spotlightKey: null,
+    playlistSort: "game", // "game" | "count"
+    drawerOpen: false,
+    memoryModalOpen: false
+  };
+
+  const memory = {
+    favorites: new Set(),
+    played: new Set(),
+    hidden: new Set(),
+    playlist: []
   };
 
   const audioState = {
@@ -19,6 +33,9 @@
     cache: new Map()
   };
 
+  let lastUndoSnapshot = null;
+  let toastTimer = null;
+
   const songLookup = new Map();
 
   const els = {
@@ -28,11 +45,16 @@
     searchInput: document.getElementById("searchInput"),
     clearSearch: document.getElementById("clearSearch"),
     filterGroup: document.getElementById("filterGroup"),
+    playlistBtn: document.getElementById("playlistBtn"),
+    playlistCount: document.getElementById("playlistCount"),
+    playlistFab: document.getElementById("playlistFab"),
+    playlistFabCount: document.getElementById("playlistFabCount"),
     randomBtn: document.getElementById("randomBtn"),
     randomSpotlight: document.getElementById("randomSpotlight"),
     resultsMeta: document.getElementById("resultsMeta"),
     catalog: document.getElementById("catalog"),
     themeToggle: document.getElementById("themeToggle"),
+    memoryBtn: document.getElementById("memoryBtn"),
     backToTop: document.getElementById("backToTop"),
 
     // Audio player elements
@@ -49,9 +71,35 @@
     playerDuration: document.getElementById("playerDuration"),
     playerMute: document.getElementById("playerMute"),
     playerVolume: document.getElementById("playerVolume"),
+    playerCartBtn: document.getElementById("playerCartBtn"),
+    playerFavBtn: document.getElementById("playerFavBtn"),
     playerNextRandom: document.getElementById("playerNextRandom"),
     playerYoutubeLink: document.getElementById("playerYoutubeLink"),
-    playerClose: document.getElementById("playerClose")
+    playerClose: document.getElementById("playerClose"),
+
+    // Playlist drawer elements
+    playlistBackdrop: document.getElementById("playlistBackdrop"),
+    playlistDrawer: document.getElementById("playlistDrawer"),
+    playlistSubtitle: document.getElementById("playlistSubtitle"),
+    playlistClose: document.getElementById("playlistClose"),
+    playlistTools: document.getElementById("playlistTools"),
+    playlistSortBtn: document.getElementById("playlistSortBtn"),
+    playlistCopyBtn: document.getElementById("playlistCopyBtn"),
+    playlistClearBtn: document.getElementById("playlistClearBtn"),
+    playlistBody: document.getElementById("playlistBody"),
+
+    // Memory modal elements
+    memoryModal: document.getElementById("memoryModal"),
+    memoryClose: document.getElementById("memoryClose"),
+    memoryStats: document.getElementById("memoryStats"),
+    memoryExportBtn: document.getElementById("memoryExportBtn"),
+    memoryImportBtn: document.getElementById("memoryImportBtn"),
+    memoryImportInput: document.getElementById("memoryImportInput"),
+
+    // Toast elements
+    toast: document.getElementById("toast"),
+    toastMessage: document.getElementById("toastMessage"),
+    toastUndo: document.getElementById("toastUndo")
   };
 
   const UNLOCK_BADGES = {
@@ -69,6 +117,14 @@
     pause: icon("M6 5h4v14H6zm8 0h4v14h-4z"),
     sound: icon("M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"),
     muted: icon("M3 9v6h4l5 5V4L7 9zm12.4 0L14 10.4l1.6 1.6-1.6 1.6 1.4 1.4 1.6-1.6 1.6 1.6 1.4-1.4-1.6-1.6 1.6-1.6L18.6 9 17 10.6z"),
+    cartAdd: icon("M11 9h2V6h3V4h-3V1h-2v3H8v2h3v3zm-4 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-9.8-3.2.03-.12L8.1 13h7.45a2 2 0 0 0 1.75-1.03L21 5.16 19.25 4.2 15.55 11H8.53L4.27 2H1v2h2l3.6 7.59-1.35 2.44A2 2 0 0 0 7 17h12v-2H7.42a.25.25 0 0 1-.22-.2z"),
+    cartCheck: icon("M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7.2 14.8l.03-.12L8.1 13h7.45a2 2 0 0 0 1.75-1.03L21 5.16 19.25 4.2 15.55 11H8.53L4.27 2H1v2h2l3.6 7.59-1.35 2.44A2 2 0 0 0 7 17h12v-2H7.42a.25.25 0 0 1-.22-.2zM11.6 9.3l-2.3-2.3 1.4-1.4 1 1 3-3 1.4 1.4-4.5 4.3z"),
+    starFilled: icon("m12 17.27 6.18 3.73-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"),
+    starOutline: icon("m22 9.24-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z"),
+    check: icon("M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"),
+    eye: icon("M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"),
+    eyeOff: icon("M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.8 11.8 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"),
+    video: icon("M10 8v8l6-4-6-4zm11-3H3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 12H3V7h18v10z"),
     spinner: '<span class="spinner" aria-hidden="true"></span>'
   };
 
@@ -125,15 +181,16 @@
     return `${mins}:${String(rem).padStart(2, "0")}`;
   }
 
-  function makeSongKey(gameId, songIndex) {
-    return `${gameId}::${songIndex}`;
+  function makeSongKey(gameId, song) {
+    return `${gameId}::${normalizeText(song.title)}::${normalizeText(song.artist)}`;
   }
 
   function indexAllSongs() {
-    GAMES_DATA.forEach((game) => {
+    GAMES_DATA.forEach((game, gameIdx) => {
+      game._order = gameIdx;
       game.songs.forEach((song, idx) => {
         song._index = idx;
-        song._key = makeSongKey(game.id, idx);
+        song._key = makeSongKey(game.id, song);
         songLookup.set(song._key, { game, song });
       });
     });
@@ -146,6 +203,800 @@
     parts.push("gameplay");
     const q = encodeURIComponent(parts.join(" "));
     return `https://www.youtube.com/results?search_query=${q}`;
+  }
+
+  /* ========================================================================
+     MEMORIA LOCAL DEL DISPOSITIVO (localStorage)
+     ======================================================================== */
+
+  function safeGetStorage(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function safeSetStorage(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch (_) {
+      // Modo privado o almacenamiento lleno
+    }
+  }
+
+  function sanitizeKeyList(arr) {
+    if (!Array.isArray(arr)) return [];
+    const seen = new Set();
+    const out = [];
+    for (const item of arr) {
+      if (typeof item === "string" && songLookup.has(item) && !seen.has(item)) {
+        seen.add(item);
+        out.push(item);
+      }
+    }
+    return out;
+  }
+
+  function loadMemory() {
+    const raw = safeGetStorage(MEMORY_STORAGE_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        memory.favorites = new Set(sanitizeKeyList(parsed.favorites));
+        memory.played = new Set(sanitizeKeyList(parsed.played));
+        memory.hidden = new Set(sanitizeKeyList(parsed.hidden));
+        memory.playlist = sanitizeKeyList(parsed.playlist);
+      } catch (_) {
+        // Ignorar datos corruptos
+      }
+    }
+
+    const savedSort = safeGetStorage(PLAYLIST_SORT_KEY);
+    if (savedSort === "game" || savedSort === "count") {
+      state.playlistSort = savedSort;
+    }
+  }
+
+  function saveMemory() {
+    const payload = {
+      version: 1,
+      favorites: Array.from(memory.favorites),
+      played: Array.from(memory.played),
+      hidden: Array.from(memory.hidden),
+      playlist: memory.playlist
+    };
+    safeSetStorage(MEMORY_STORAGE_KEY, JSON.stringify(payload));
+  }
+
+  function snapshotMemory() {
+    return {
+      favorites: Array.from(memory.favorites),
+      played: Array.from(memory.played),
+      hidden: Array.from(memory.hidden),
+      playlist: memory.playlist.slice()
+    };
+  }
+
+  function restoreSnapshot(snap) {
+    if (!snap) return;
+    memory.favorites = new Set(snap.favorites);
+    memory.played = new Set(snap.played);
+    memory.hidden = new Set(snap.hidden);
+    memory.playlist = snap.playlist.slice();
+    saveMemory();
+    refreshAllMemoryUI(true);
+  }
+
+  function isInPlaylist(key) {
+    return memory.playlist.includes(key);
+  }
+
+  function showToast(message, allowUndo = false) {
+    clearTimeout(toastTimer);
+    els.toastMessage.textContent = message;
+    els.toastUndo.hidden = !allowUndo || !lastUndoSnapshot;
+    els.toast.hidden = false;
+    toastTimer = setTimeout(() => {
+      els.toast.hidden = true;
+    }, 5200);
+  }
+
+  function countVisibleFavorites() {
+    let count = 0;
+    memory.favorites.forEach((key) => {
+      if (!memory.hidden.has(key)) count++;
+    });
+    return count;
+  }
+
+  function countVisiblePlayed() {
+    let count = 0;
+    memory.played.forEach((key) => {
+      if (!memory.hidden.has(key)) count++;
+    });
+    return count;
+  }
+
+  function syncMemoryCountersUI() {
+    const favCount = countVisibleFavorites();
+    const playedCount = countVisiblePlayed();
+    const hiddenCount = memory.hidden.size;
+    const cartCount = memory.playlist.length;
+
+    const counts = {
+      favorites: favCount,
+      played: playedCount,
+      hidden: hiddenCount
+    };
+
+    els.filterGroup.querySelectorAll(".chip-count[data-count-for]").forEach((el) => {
+      const k = el.dataset.countFor;
+      const val = counts[k] || 0;
+      el.textContent = val > 0 ? `(${val})` : "";
+      el.hidden = val === 0;
+    });
+
+    els.playlistCount.textContent = String(cartCount);
+    els.playlistFabCount.textContent = String(cartCount);
+    updateFloatingButtons();
+
+    if (state.memoryModalOpen) {
+      renderMemoryModalStats();
+    }
+  }
+
+  function updateFloatingButtons() {
+    const scrolled = window.scrollY >= 360;
+    els.backToTop.hidden = window.scrollY < 450;
+    els.playlistFab.hidden = !(scrolled && memory.playlist.length > 0);
+  }
+
+  function buildCoverBadgesHtml(song) {
+    const parts = [`<span class="song-index">${String(song._index + 1).padStart(2, "0")}</span>`];
+    if (isInPlaylist(song._key)) {
+      parts.push('<span class="cover-pill cover-pill-cart">En lista</span>');
+    }
+    if (memory.favorites.has(song._key)) {
+      parts.push('<span class="cover-pill cover-pill-fav" aria-label="Favorita">★</span>');
+    }
+    if (memory.played.has(song._key) && !memory.hidden.has(song._key)) {
+      parts.push('<span class="cover-pill cover-pill-played">Jugada</span>');
+    }
+    if (memory.hidden.has(song._key)) {
+      parts.push('<span class="cover-pill cover-pill-hidden">Oculta</span>');
+    }
+    return parts.join("");
+  }
+
+  function buildSongActionsHtml(song) {
+    const key = escapeHtml(song._key);
+    const inCart = isInPlaylist(song._key);
+    const isFav = memory.favorites.has(song._key);
+    const isPlayed = memory.played.has(song._key);
+    const isHidden = memory.hidden.has(song._key);
+
+    return `
+      <div class="song-actions" role="group" aria-label="Acciones para ${escapeHtml(song.title)}">
+        <button
+          type="button"
+          class="action-btn action-cart ${inCart ? "is-active" : ""}"
+          data-action="cart"
+          data-song-key="${key}"
+          aria-pressed="${inCart}"
+          title="${inCart ? "Quitar de mi lista para jugar" : "Sumar a mi lista para jugar"}"
+        >
+          ${inCart ? ICONS.cartCheck : ICONS.cartAdd}
+          <span>${inCart ? "En lista" : "Sumar"}</span>
+        </button>
+        <button
+          type="button"
+          class="action-btn action-icon-only action-fav ${isFav ? "is-active" : ""}"
+          data-action="favorite"
+          data-song-key="${key}"
+          aria-pressed="${isFav}"
+          aria-label="${isFav ? "Quitar de favoritas" : "Marcar como favorita"}"
+          title="${isFav ? "Quitar de favoritas" : "Marcar como favorita"}"
+        >
+          ${isFav ? ICONS.starFilled : ICONS.starOutline}
+        </button>
+        <button
+          type="button"
+          class="action-btn action-icon-only action-played ${isPlayed ? "is-active" : ""}"
+          data-action="played"
+          data-song-key="${key}"
+          aria-pressed="${isPlayed}"
+          aria-label="${isPlayed ? "Desmarcar ya jugada" : "Marcar como ya jugada"}"
+          title="${isPlayed ? "Desmarcar ya jugada" : "Marcar como ya jugada"}"
+        >
+          ${ICONS.check}
+        </button>
+        <button
+          type="button"
+          class="action-btn action-icon-only action-hide ${isHidden ? "is-active" : ""}"
+          data-action="hidden"
+          data-song-key="${key}"
+          aria-pressed="${isHidden}"
+          aria-label="${isHidden ? "Volver a mostrar canción" : "Ocultar canción"}"
+          title="${isHidden ? "Volver a mostrar canción" : "Ocultar canción"}"
+        >
+          ${isHidden ? ICONS.eye : ICONS.eyeOff}
+        </button>
+      </div>
+    `;
+  }
+
+  function syncSingleCardInDOM(key) {
+    const entry = songLookup.get(key);
+    if (!entry) return;
+    const { song } = entry;
+    const escapedKey =
+      typeof CSS !== "undefined" && typeof CSS.escape === "function"
+        ? CSS.escape(key)
+        : key.replace(/["\\]/g, "\\$&");
+    const card = els.catalog.querySelector(`.song-card[data-song-key="${escapedKey}"]`);
+    if (!card) return;
+
+    const badgesEl = card.querySelector(".cover-badges");
+    if (badgesEl) {
+      badgesEl.innerHTML = buildCoverBadgesHtml(song);
+    }
+
+    const actionsEl = card.querySelector(".song-actions");
+    if (actionsEl) {
+      actionsEl.outerHTML = buildSongActionsHtml(song);
+    }
+
+    const isMuted = memory.played.has(key) || memory.hidden.has(key);
+    card.classList.toggle("is-muted-card", isMuted);
+  }
+
+  function syncPlayerMemoryButtons() {
+    const key = audioState.activeKey;
+    const inCart = key ? isInPlaylist(key) : false;
+    const isFav = key ? memory.favorites.has(key) : false;
+
+    els.playerCartBtn.classList.toggle("is-active", inCart);
+    els.playerCartBtn.setAttribute("aria-pressed", String(inCart));
+    els.playerCartBtn.title = inCart ? "Quitar de mi lista" : "Sumar a mi lista";
+    els.playerCartBtn.setAttribute("aria-label", els.playerCartBtn.title);
+    els.playerCartBtn.innerHTML = inCart ? ICONS.cartCheck : ICONS.cartAdd;
+
+    els.playerFavBtn.classList.toggle("is-fav-active", isFav);
+    els.playerFavBtn.setAttribute("aria-pressed", String(isFav));
+    els.playerFavBtn.title = isFav ? "Quitar de favoritas" : "Marcar como favorita";
+    els.playerFavBtn.setAttribute("aria-label", els.playerFavBtn.title);
+    els.playerFavBtn.innerHTML = isFav ? ICONS.starFilled : ICONS.starOutline;
+  }
+
+  function syncSpotlightUI() {
+    if (els.randomSpotlight.hidden || !state.spotlightKey) return;
+    const entry = songLookup.get(state.spotlightKey);
+    if (!entry || !matchesFilter(entry.song)) {
+      els.randomSpotlight.hidden = true;
+      state.spotlightKey = null;
+      return;
+    }
+    renderRandomSpotlight(entry);
+  }
+
+  function refreshAllMemoryUI(rerenderCatalog = false, touchedKey = null) {
+    syncMemoryCountersUI();
+    renderGameTabs();
+    syncPlayerMemoryButtons();
+
+    if (rerenderCatalog) {
+      renderCatalog();
+    } else if (touchedKey) {
+      syncSingleCardInDOM(touchedKey);
+    }
+
+    syncSpotlightUI();
+
+    if (state.drawerOpen) {
+      renderPlaylistDrawer();
+    }
+  }
+
+  function togglePlaylist(key) {
+    const entry = songLookup.get(key);
+    if (!entry) return;
+    const idx = memory.playlist.indexOf(key);
+    let rerender = false;
+
+    if (idx !== -1) {
+      lastUndoSnapshot = snapshotMemory();
+      memory.playlist.splice(idx, 1);
+      saveMemory();
+      refreshAllMemoryUI(false, key);
+      showToast(`«${entry.song.title}» quitada de tu lista`, true);
+    } else {
+      lastUndoSnapshot = snapshotMemory();
+      if (memory.hidden.has(key)) {
+        memory.hidden.delete(key);
+        rerender = true;
+      }
+      memory.playlist.push(key);
+      saveMemory();
+      refreshAllMemoryUI(rerender, key);
+      showToast(`«${entry.song.title}» sumada a tu lista (${entry.game.shortName})`);
+    }
+  }
+
+  function toggleFavorite(key) {
+    const entry = songLookup.get(key);
+    if (!entry) return;
+    const wasFav = memory.favorites.has(key);
+
+    if (wasFav) {
+      lastUndoSnapshot = snapshotMemory();
+      memory.favorites.delete(key);
+      saveMemory();
+      const shouldRerender = state.filter === "favorites";
+      refreshAllMemoryUI(shouldRerender, key);
+      if (shouldRerender) {
+        showToast(`«${entry.song.title}» quitada de favoritas`, true);
+      }
+    } else {
+      memory.favorites.add(key);
+      saveMemory();
+      refreshAllMemoryUI(false, key);
+      showToast(`«${entry.song.title}» guardada en favoritas`);
+    }
+  }
+
+  function togglePlayed(key, options = {}) {
+    const entry = songLookup.get(key);
+    if (!entry) return;
+    const { forcePlayed = null } = options;
+    const wasPlayed = memory.played.has(key);
+    const nextPlayed = forcePlayed === null ? !wasPlayed : forcePlayed;
+    const inCart = isInPlaylist(key);
+    if (nextPlayed === wasPlayed && !(nextPlayed && inCart)) return;
+
+    lastUndoSnapshot = snapshotMemory();
+    const wasVisible = matchesFilter(entry.song);
+
+    if (nextPlayed) {
+      memory.played.add(key);
+      const cartIdx = memory.playlist.indexOf(key);
+      if (cartIdx !== -1) {
+        memory.playlist.splice(cartIdx, 1);
+      }
+    } else {
+      memory.played.delete(key);
+    }
+
+    saveMemory();
+    const nowVisible = matchesFilter(entry.song);
+    const shouldRerender = wasVisible !== nowVisible;
+    refreshAllMemoryUI(shouldRerender, key);
+
+    if (nextPlayed) {
+      showToast(`«${entry.song.title}» marcada como ya jugada`, true);
+    } else {
+      showToast(`«${entry.song.title}» volvió al catálogo`, true);
+    }
+  }
+
+  function toggleHidden(key) {
+    const entry = songLookup.get(key);
+    if (!entry) return;
+    const wasHidden = memory.hidden.has(key);
+    lastUndoSnapshot = snapshotMemory();
+
+    if (wasHidden) {
+      memory.hidden.delete(key);
+    } else {
+      memory.hidden.add(key);
+      const cartIdx = memory.playlist.indexOf(key);
+      if (cartIdx !== -1) {
+        memory.playlist.splice(cartIdx, 1);
+      }
+    }
+
+    saveMemory();
+    refreshAllMemoryUI(true, key);
+
+    if (wasHidden) {
+      showToast(`Volviste a mostrar «${entry.song.title}»`, true);
+    } else {
+      showToast(`Ocultaste «${entry.song.title}»`, true);
+    }
+  }
+
+  function markGameGroupPlayed(gameId) {
+    const game = GAMES_DATA.find((g) => g.id === gameId);
+    if (!game) return;
+    const keysInGame = memory.playlist.filter((k) => {
+      const entry = songLookup.get(k);
+      return entry && entry.game.id === gameId;
+    });
+    if (keysInGame.length === 0) return;
+
+    lastUndoSnapshot = snapshotMemory();
+    keysInGame.forEach((k) => memory.played.add(k));
+    memory.playlist = memory.playlist.filter((k) => !keysInGame.includes(k));
+    saveMemory();
+    refreshAllMemoryUI(true);
+
+    const label = keysInGame.length === 1 ? "1 canción" : `${keysInGame.length} canciones`;
+    showToast(`${label} de ${game.shortName} marcadas como jugadas`, true);
+  }
+
+  function loadFavoritesIntoPlaylist() {
+    const toAdd = [];
+    memory.favorites.forEach((key) => {
+      if (!memory.hidden.has(key) && !memory.played.has(key) && !isInPlaylist(key)) {
+        toAdd.push(key);
+      }
+    });
+    if (toAdd.length === 0) return;
+
+    lastUndoSnapshot = snapshotMemory();
+    toAdd.forEach((k) => memory.playlist.push(k));
+    saveMemory();
+    refreshAllMemoryUI(false);
+    // Sync cards currently visible
+    toAdd.forEach((k) => syncSingleCardInDOM(k));
+    showToast(
+      toAdd.length === 1
+        ? "1 favorita sumada a tu lista"
+        : `${toAdd.length} favoritas sumadas a tu lista`,
+      true
+    );
+  }
+
+  function clearMemoryCategory(category) {
+    lastUndoSnapshot = snapshotMemory();
+    let msg = "";
+
+    if (category === "playlist") {
+      if (memory.playlist.length === 0) return;
+      memory.playlist = [];
+      msg = "Vaciaste tu lista para jugar";
+    } else if (category === "played") {
+      if (memory.played.size === 0) return;
+      memory.played.clear();
+      msg = "Se desmarcaron todas las canciones ya jugadas";
+    } else if (category === "hidden") {
+      if (memory.hidden.size === 0) return;
+      memory.hidden.clear();
+      msg = "Volvieron a mostrarse todas las canciones ocultas";
+    } else if (category === "favorites") {
+      if (memory.favorites.size === 0) return;
+      memory.favorites.clear();
+      msg = "Se quitaron todas las favoritas";
+    } else if (category === "all") {
+      memory.playlist = [];
+      memory.played.clear();
+      memory.hidden.clear();
+      memory.favorites.clear();
+      msg = "Se borró toda la memoria local";
+    }
+
+    saveMemory();
+    refreshAllMemoryUI(true);
+    if (msg) showToast(msg, true);
+  }
+
+  /* ========================================================================
+     CARRITO / PLAYLIST AGRUPADA POR JUEGO
+     ======================================================================== */
+
+  function getPlaylistGroups() {
+    const byGame = new Map();
+    memory.playlist.forEach((key) => {
+      const entry = songLookup.get(key);
+      if (!entry) return;
+      const gameId = entry.game.id;
+      if (!byGame.has(gameId)) {
+        byGame.set(gameId, { game: entry.game, songs: [] });
+      }
+      byGame.get(gameId).songs.push(entry.song);
+    });
+
+    const groups = Array.from(byGame.values());
+    if (state.playlistSort === "count") {
+      groups.sort((a, b) => b.songs.length - a.songs.length || a.game._order - b.game._order);
+    } else {
+      groups.sort((a, b) => a.game._order - b.game._order);
+    }
+    return groups;
+  }
+
+  function renderPlaylistDrawer() {
+    const groups = getPlaylistGroups();
+    const totalSongs = memory.playlist.length;
+    const totalGames = groups.length;
+
+    els.playlistSortBtn.textContent =
+      state.playlistSort === "count" ? "Orden: Más temas primero" : "Orden: JD 3 → 2018";
+
+    if (totalSongs === 0) {
+      els.playlistSubtitle.textContent = "Armá tu sesión agrupada por juego";
+      els.playlistTools.hidden = true;
+
+      let availableFavs = 0;
+      memory.favorites.forEach((k) => {
+        if (!memory.hidden.has(k) && !memory.played.has(k)) availableFavs++;
+      });
+
+      const favShortcutHtml =
+        availableFavs > 0
+          ? `<button type="button" class="reset-btn" id="loadFavsToCartBtn">Cargar mis favoritas (${availableFavs})</button>`
+          : "";
+
+      els.playlistBody.innerHTML = `
+        <div class="drawer-empty">
+          <h3>Tu lista está vacía</h3>
+          <p>
+            Tocá <strong>Sumar</strong> en las canciones que quieras bailar. Acá se agrupan automáticamente por juego
+            para que no tengas que cambiar de Just Dance todo el tiempo en la PS3.
+          </p>
+          ${favShortcutHtml}
+        </div>
+      `;
+
+      const loadFavBtn = document.getElementById("loadFavsToCartBtn");
+      if (loadFavBtn) {
+        loadFavBtn.addEventListener("click", loadFavoritesIntoPlaylist);
+      }
+      return;
+    }
+
+    const songWord = totalSongs === 1 ? "canción" : "canciones";
+    const gameWord = totalGames === 1 ? "juego" : "juegos";
+    els.playlistSubtitle.textContent = `${totalSongs} ${songWord} en ${totalGames} ${gameWord} · agrupadas por disco`;
+    els.playlistTools.hidden = false;
+
+    els.playlistBody.innerHTML = groups
+      .map(({ game, songs }) => {
+        const groupCountLabel = songs.length === 1 ? "1 tema" : `${songs.length} temas`;
+        const itemsHtml = songs
+          .map((song) => {
+            const key = escapeHtml(song._key);
+            const tile = tileStyle(song.title);
+            const ytUrl = buildYoutubeUrl(game.title, song.title, song.artist);
+            const isCurrent = audioState.activeKey === song._key;
+            const isPlaying = isCurrent && audioState.isPlaying;
+            const isLoading = isCurrent && audioState.isLoading;
+            const playIcon = isLoading ? ICONS.spinner : isPlaying ? EQ_HTML : ICONS.play;
+            const thumbHtml = song.cover
+              ? `<img src="${escapeHtml(song.cover)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`
+              : `<span>${escapeHtml(game.shortName)}</span>`;
+
+            return `
+              <li class="cart-item ${isCurrent ? "is-playing" : ""}" data-song-key="${key}">
+                <div class="cart-thumb" style="${tile.style}">
+                  ${thumbHtml}
+                </div>
+                <div class="cart-info">
+                  <div class="cart-song-title">${escapeHtml(song.title)}</div>
+                  <div class="cart-song-sub">${escapeHtml(song.artist)} · ${escapeHtml(song.year)}</div>
+                </div>
+                <div class="cart-item-actions">
+                  <button
+                    type="button"
+                    class="cart-icon-btn listen-btn ${isCurrent ? "is-active" : ""} ${isLoading ? "is-loading" : ""}"
+                    data-song-key="${key}"
+                    data-cart-play="true"
+                    title="Escuchar adelanto de 30s"
+                    aria-label="Escuchar ${escapeHtml(song.title)}"
+                  >
+                    ${playIcon}
+                  </button>
+                  <a
+                    class="cart-icon-btn"
+                    href="${ytUrl}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Ver gameplay en YouTube"
+                    aria-label="Ver gameplay de ${escapeHtml(song.title)} en YouTube"
+                  >
+                    ${ICONS.video}
+                  </a>
+                  <button
+                    type="button"
+                    class="cart-icon-btn is-done"
+                    data-cart-action="mark-played"
+                    data-song-key="${key}"
+                    title="Marcar como ya jugada y quitar de la lista"
+                    aria-label="Marcar ${escapeHtml(song.title)} como ya jugada"
+                  >
+                    ${ICONS.check}
+                  </button>
+                  <button
+                    type="button"
+                    class="cart-icon-btn is-remove"
+                    data-cart-action="remove"
+                    data-song-key="${key}"
+                    title="Quitar de la lista"
+                    aria-label="Quitar ${escapeHtml(song.title)} de la lista"
+                  >
+                    ×
+                  </button>
+                </div>
+              </li>
+            `;
+          })
+          .join("");
+
+        return `
+          <section class="cart-group" style="--game-accent:${game.accent};--game-accent-2:${game.accent2}">
+            <div class="cart-group-header">
+              <div class="cart-group-title-wrap">
+                <h3 class="cart-group-title">${escapeHtml(game.title)}</h3>
+                <span class="cart-group-count">${escapeHtml(groupCountLabel)}</span>
+              </div>
+              <button
+                type="button"
+                class="cart-group-done-btn"
+                data-cart-group-done="${escapeHtml(game.id)}"
+                title="Marcar todas las canciones de ${escapeHtml(game.shortName)} como ya jugadas"
+              >
+                Marcar juego jugado
+              </button>
+            </div>
+            <ul class="cart-list">${itemsHtml}</ul>
+          </section>
+        `;
+      })
+      .join("");
+  }
+
+  async function copyPlaylistToClipboard() {
+    const groups = getPlaylistGroups();
+    if (groups.length === 0) return;
+
+    const totalSongs = memory.playlist.length;
+    const lines = [
+      `Solo Baila PS3 — Mi lista para jugar (${totalSongs} ${totalSongs === 1 ? "canción" : "canciones"} en ${groups.length} ${groups.length === 1 ? "juego" : "juegos"})`,
+      ""
+    ];
+
+    groups.forEach(({ game, songs }) => {
+      lines.push(`=== ${game.title} (${songs.length}) ===`);
+      songs.forEach((song) => {
+        lines.push(`- ${song.title} — ${song.artist}`);
+      });
+      lines.push("");
+    });
+
+    const text = lines.join("\n").trim();
+
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("Lista copiada al portapapeles");
+    } catch (_) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Lista copiada al portapapeles");
+      } catch (__) {
+        showToast("No se pudo copiar automáticamente");
+      }
+      document.body.removeChild(ta);
+    }
+  }
+
+  function openPlaylistDrawer() {
+    state.drawerOpen = true;
+    renderPlaylistDrawer();
+    els.playlistBackdrop.hidden = false;
+    els.playlistDrawer.hidden = false;
+    document.body.classList.add("modal-open");
+    els.playlistClose.focus();
+  }
+
+  function closePlaylistDrawer() {
+    state.drawerOpen = false;
+    els.playlistBackdrop.hidden = true;
+    els.playlistDrawer.hidden = true;
+    if (!state.memoryModalOpen) {
+      document.body.classList.remove("modal-open");
+    }
+  }
+
+  /* ========================================================================
+     MODAL DE MEMORIA LOCAL (RESUMEN, LIMPIEZA Y RESPALDO JSON)
+     ======================================================================== */
+
+  function renderMemoryModalStats() {
+    const items = [
+      { label: "En mi lista", value: memory.playlist.length, key: "playlist" },
+      { label: "Favoritas", value: memory.favorites.size, key: "favorites" },
+      { label: "Ya jugadas", value: memory.played.size, key: "played" },
+      { label: "Ocultas", value: memory.hidden.size, key: "hidden" }
+    ];
+
+    els.memoryStats.innerHTML = items
+      .map(
+        (it) => `
+        <div class="memory-stat-box">
+          <span class="memory-stat-value">${it.value}</span>
+          <span class="memory-stat-label">${it.label}</span>
+        </div>
+      `
+      )
+      .join("");
+
+    const total = memory.playlist.length + memory.favorites.size + memory.played.size + memory.hidden.size;
+    els.memoryModal.querySelectorAll("[data-memory-clear]").forEach((btn) => {
+      const cat = btn.dataset.memoryClear;
+      if (cat === "all") btn.disabled = total === 0;
+      else if (cat === "playlist") btn.disabled = memory.playlist.length === 0;
+      else btn.disabled = memory[cat].size === 0;
+    });
+  }
+
+  function openMemoryModal() {
+    state.memoryModalOpen = true;
+    renderMemoryModalStats();
+    els.memoryModal.hidden = false;
+    document.body.classList.add("modal-open");
+    els.memoryClose.focus();
+  }
+
+  function closeMemoryModal() {
+    state.memoryModalOpen = false;
+    els.memoryModal.hidden = true;
+    if (!state.drawerOpen) {
+      document.body.classList.remove("modal-open");
+    }
+  }
+
+  function exportMemoryJson() {
+    const payload = {
+      app: "solobaila-ps3",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      favorites: Array.from(memory.favorites),
+      played: Array.from(memory.played),
+      hidden: Array.from(memory.hidden),
+      playlist: memory.playlist
+    };
+
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "solobaila-ps3-memoria.json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast("Respaldo descargado");
+  }
+
+  function importMemoryJson(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ""));
+        if (!parsed || typeof parsed !== "object") {
+          showToast("El archivo no es un respaldo válido");
+          return;
+        }
+        lastUndoSnapshot = snapshotMemory();
+        memory.favorites = new Set(sanitizeKeyList(parsed.favorites));
+        memory.played = new Set(sanitizeKeyList(parsed.played));
+        memory.hidden = new Set(sanitizeKeyList(parsed.hidden));
+        memory.playlist = sanitizeKeyList(parsed.playlist);
+        saveMemory();
+        refreshAllMemoryUI(true);
+        showToast("Memoria importada correctamente", true);
+      } catch (_) {
+        showToast("No se pudo leer el archivo JSON");
+      }
+    };
+    reader.readAsText(file);
   }
 
   /* ========================================================================
@@ -381,6 +1232,7 @@
       els.playerPlayPause.disabled = !audioState.audio.src;
     }
 
+    syncPlayerMemoryButtons();
     syncCardButtons();
   }
 
@@ -403,12 +1255,20 @@
   function syncCardButtons() {
     document.querySelectorAll(".listen-btn[data-song-key]").forEach((btn) => {
       const key = btn.dataset.songKey;
+      if (btn.dataset.cartPlay === "true") {
+        const isCurrent = audioState.activeKey === key;
+        const isLoading = isCurrent && audioState.isLoading;
+        const isPlaying = isCurrent && audioState.isPlaying;
+        btn.className = `cart-icon-btn listen-btn ${isCurrent ? "is-active" : ""} ${isLoading ? "is-loading" : ""}`;
+        btn.innerHTML = isLoading ? ICONS.spinner : isPlaying ? EQ_HTML : ICONS.play;
+        return;
+      }
       const { html, cls } = getListenBtnContent(key);
       btn.className = cls;
       btn.innerHTML = html;
     });
 
-    document.querySelectorAll(".song-card[data-song-key]").forEach((card) => {
+    document.querySelectorAll(".song-card[data-song-key], .cart-item[data-song-key]").forEach((card) => {
       const isCurrentPlaying =
         audioState.activeKey === card.dataset.songKey && (audioState.isPlaying || audioState.isLoading);
       card.classList.toggle("is-playing", isCurrentPlaying);
@@ -514,7 +1374,7 @@
 
   function initAudioPlayerEvents() {
     const audio = audioState.audio;
-    const savedVol = parseFloat(localStorage.getItem("solobaila-volume"));
+    const savedVol = parseFloat(safeGetStorage("solobaila-volume"));
     const initialVol = Number.isFinite(savedVol) ? Math.min(1, Math.max(0, savedVol)) : 0.85;
     audio.volume = initialVol;
     audioState.lastVolume = initialVol > 0 ? initialVol : 0.85;
@@ -580,7 +1440,7 @@
       audio.volume = val;
       if (val > 0) audioState.lastVolume = val;
       els.playerMute.innerHTML = val === 0 ? ICONS.muted : ICONS.sound;
-      localStorage.setItem("solobaila-volume", String(val));
+      safeSetStorage("solobaila-volume", String(val));
     });
 
     els.playerMute.addEventListener("click", () => {
@@ -594,7 +1454,17 @@
         els.playerVolume.value = String(audio.volume);
         els.playerMute.innerHTML = ICONS.sound;
       }
-      localStorage.setItem("solobaila-volume", String(audio.volume));
+      safeSetStorage("solobaila-volume", String(audio.volume));
+    });
+
+    els.playerCartBtn.addEventListener("click", () => {
+      if (!audioState.activeKey) return;
+      togglePlaylist(audioState.activeKey);
+    });
+
+    els.playerFavBtn.addEventListener("click", () => {
+      if (!audioState.activeKey) return;
+      toggleFavorite(audioState.activeKey);
     });
 
     els.playerNextRandom.addEventListener("click", () => {
@@ -620,20 +1490,26 @@
     return song.unlockType === "ps3-bonus" || song.unlockType === "regional";
   }
 
-  function hasSpecialOrAlternate(song) {
-    return song.unlockType !== "base" || Boolean(song.alternate);
-  }
+  function matchesFilter(song, filterOverride = null) {
+    const activeFilter = filterOverride || state.filter;
+    const isHidden = memory.hidden.has(song._key);
+    const isPlayed = memory.played.has(song._key);
 
-  function matchesFilter(song) {
-    switch (state.filter) {
+    switch (activeFilter) {
+      case "hidden":
+        return isHidden;
+      case "played":
+        return isPlayed && !isHidden;
+      case "favorites":
+        return memory.favorites.has(song._key) && !isHidden;
       case "unlockable":
-        return isUnlockableSong(song) || Boolean(song.alternate);
+        return !isHidden && !isPlayed && (isUnlockableSong(song) || Boolean(song.alternate));
       case "alternate":
-        return Boolean(song.alternate);
+        return !isHidden && !isPlayed && Boolean(song.alternate);
       case "special":
-        return isSpecialDistribution(song) || song.unlockType === "dlc";
+        return !isHidden && !isPlayed && (isSpecialDistribution(song) || song.unlockType === "dlc");
       default:
-        return true;
+        return !isHidden && !isPlayed;
     }
   }
 
@@ -660,21 +1536,26 @@
   }
 
   function renderGameTabs() {
-    const totalSongs = GAMES_DATA.reduce((acc, g) => acc + g.songs.length, 0);
+    let totalMatching = 0;
+    const perGameCounts = GAMES_DATA.map((game) => {
+      const count = game.songs.reduce((acc, song) => acc + (matchesFilter(song) ? 1 : 0), 0);
+      totalMatching += count;
+      return count;
+    });
 
     const tabsHtml = [
       `<button type="button" class="game-tab ${state.selectedGame === "all" ? "active" : ""}" data-game="all" style="--tab-accent:var(--ink)">
         <span>Todos</span>
-        <span class="game-tab-count">${totalSongs}</span>
+        <span class="game-tab-count">${totalMatching}</span>
       </button>`
     ];
 
-    GAMES_DATA.forEach((game) => {
+    GAMES_DATA.forEach((game, idx) => {
       const active = state.selectedGame === game.id ? "active" : "";
       tabsHtml.push(
         `<button type="button" class="game-tab ${active}" data-game="${escapeHtml(game.id)}" style="--tab-accent:${game.accent}">
           <span>${escapeHtml(game.shortName)}</span>
-          <span class="game-tab-count">${game.songs.length}</span>
+          <span class="game-tab-count">${perGameCounts[idx]}</span>
         </button>`
       );
     });
@@ -682,12 +1563,15 @@
     els.gameTabs.innerHTML = tabsHtml.join("");
   }
 
+  function getGamesInScope() {
+    return state.selectedGame === "all"
+      ? GAMES_DATA
+      : GAMES_DATA.filter((g) => g.id === state.selectedGame);
+  }
+
   function getFilteredGroups() {
     const normalizedQuery = normalizeText(state.query.trim());
-    const gamesToCheck =
-      state.selectedGame === "all"
-        ? GAMES_DATA
-        : GAMES_DATA.filter((g) => g.id === state.selectedGame);
+    const gamesToCheck = getGamesInScope();
 
     return gamesToCheck
       .map((game) => {
@@ -708,7 +1592,23 @@
     return pool;
   }
 
-  function renderSongCard(song, game, index) {
+  function countMatchesInOtherViews(normalizedQuery) {
+    const gamesToCheck = getGamesInScope();
+    let playedMatches = 0;
+    let hiddenMatches = 0;
+
+    gamesToCheck.forEach((game) => {
+      game.songs.forEach((song) => {
+        if (!matchesQuery(song, game, normalizedQuery)) return;
+        if (memory.hidden.has(song._key)) hiddenMatches++;
+        else if (memory.played.has(song._key)) playedMatches++;
+      });
+    });
+
+    return { playedMatches, hiddenMatches };
+  }
+
+  function renderSongCard(song, game) {
     const tags = [];
     const unlockEntries = [];
 
@@ -747,6 +1647,7 @@
       audioState.activeKey === song._key && (audioState.isPlaying || audioState.isLoading)
         ? "is-playing"
         : "";
+    const isMutedCard = memory.played.has(song._key) || memory.hidden.has(song._key) ? "is-muted-card" : "";
     const listenBtn = getListenBtnContent(song._key);
     const tile = tileStyle(song.title);
     const key = escapeHtml(song._key);
@@ -756,15 +1657,16 @@
     const hasImgClass = song.cover ? "has-img" : "";
 
     return `
-      <article class="song-card ${isPlayingCard}" data-song-key="${key}">
+      <article class="song-card ${isPlayingCard} ${isMutedCard}" data-song-key="${key}">
         <div class="cover ${tile.shape} ${hasImgClass}" style="${tile.style}" data-song-key="${key}">
           ${coverImgHtml}
-          <span class="song-index">${String(index + 1).padStart(2, "0")}</span>
+          <div class="cover-badges">${buildCoverBadgesHtml(song)}</div>
           <h3 class="song-title">${escapeHtml(song.title)}</h3>
           <button type="button" class="${listenBtn.cls}" data-song-key="${key}" title="Escuchar adelanto de 30s">
             ${listenBtn.html}
           </button>
         </div>
+        ${buildSongActionsHtml(song)}
         <div class="song-body">
           <p class="song-artist">${escapeHtml(song.artist)} <span class="song-year">· ${escapeHtml(song.year)}</span>${coverOfHtml}</p>
           ${tagsHtml}
@@ -778,23 +1680,79 @@
     `;
   }
 
+  function renderResultsMeta(groups, totalShown) {
+    const normalizedQuery = normalizeText(state.query.trim());
+    let summaryText = "";
+
+    if (state.selectedGame === "all") {
+      summaryText = `Mostrando ${totalShown} ${totalShown === 1 ? "canción" : "canciones"} en ${groups.length} ${groups.length === 1 ? "juego" : "juegos"}.`;
+    } else {
+      const currentGame = GAMES_DATA.find((g) => g.id === state.selectedGame);
+      summaryText = `Mostrando ${totalShown} de ${currentGame ? currentGame.songs.length : totalShown} canciones en ${currentGame ? currentGame.title : ""}.`;
+    }
+
+    const actions = [];
+    const { playedMatches, hiddenMatches } = countMatchesInOtherViews(normalizedQuery);
+
+    if (state.filter === "played" && memory.played.size > 0) {
+      actions.push(
+        `<button type="button" class="meta-link-btn" data-meta-action="clear-played">Desmarcar todas las jugadas</button>`
+      );
+    } else if (state.filter === "hidden" && memory.hidden.size > 0) {
+      actions.push(
+        `<button type="button" class="meta-link-btn" data-meta-action="clear-hidden">Mostrar todas las ocultas</button>`
+      );
+    } else if (state.filter !== "played" && state.filter !== "hidden") {
+      if (playedMatches > 0 && state.filter !== "favorites") {
+        const label = normalizedQuery
+          ? `${playedMatches} en ya jugadas`
+          : `${playedMatches} ya ${playedMatches === 1 ? "jugada" : "jugadas"}`;
+        actions.push(
+          `<button type="button" class="meta-link-btn" data-meta-filter="played">${label}</button>`
+        );
+      }
+      if (hiddenMatches > 0) {
+        const label = normalizedQuery
+          ? `${hiddenMatches} en ocultas`
+          : `${hiddenMatches} ${hiddenMatches === 1 ? "oculta" : "ocultas"}`;
+        actions.push(
+          `<button type="button" class="meta-link-btn" data-meta-filter="hidden">${label}</button>`
+        );
+      }
+    }
+
+    const actionsHtml = actions.length ? `<span class="meta-actions">${actions.join("")}</span>` : "";
+    els.resultsMeta.innerHTML = `<span>${escapeHtml(summaryText)}</span>${actionsHtml}`;
+  }
+
   function renderCatalog() {
     const groups = getFilteredGroups();
     const totalShown = groups.reduce((acc, g) => acc + g.songs.length, 0);
 
-    if (state.selectedGame === "all") {
-      els.resultsMeta.textContent = `Mostrando ${totalShown} canciones en ${groups.length} ${groups.length === 1 ? "juego" : "juegos"}.`;
-    } else {
-      const currentGame = GAMES_DATA.find((g) => g.id === state.selectedGame);
-      els.resultsMeta.textContent = `Mostrando ${totalShown} de ${currentGame ? currentGame.songs.length : totalShown} canciones en ${currentGame ? currentGame.title : ""}.`;
-    }
+    renderResultsMeta(groups, totalShown);
 
     if (groups.length === 0) {
+      let heading = "No hay canciones con ese filtro";
+      let desc = "Probá con otro término de búsqueda o volvé a mostrar todas las canciones.";
+
+      if (!state.query.trim()) {
+        if (state.filter === "favorites") {
+          heading = "Todavía no marcaste favoritas";
+          desc = "Tocá la estrella en cualquier canción para guardarla acá en tu dispositivo.";
+        } else if (state.filter === "played") {
+          heading = "No tenés canciones marcadas como ya jugadas";
+          desc = "Cuando marques una canción como ya jugada va a salir del catálogo principal y quedar acá.";
+        } else if (state.filter === "hidden") {
+          heading = "No tenés canciones ocultas";
+          desc = "Si ocultás canciones que no te interesen van a aparecer acá por si después querés recuperarlas.";
+        }
+      }
+
       els.catalog.innerHTML = `
         <div class="empty-state">
-          <h3>No hay canciones con ese filtro</h3>
-          <p>Probá con otro término de búsqueda o volvé a mostrar todas las canciones.</p>
-          <button type="button" class="reset-btn" id="resetFiltersBtn">Reiniciar filtros</button>
+          <h3>${escapeHtml(heading)}</h3>
+          <p>${escapeHtml(desc)}</p>
+          <button type="button" class="reset-btn" id="resetFiltersBtn">Volver a todas</button>
         </div>
       `;
       const resetBtn = document.getElementById("resetFiltersBtn");
@@ -806,7 +1764,7 @@
 
     const html = groups
       .map(({ game, songs }) => {
-        const cardsHtml = songs.map((song) => renderSongCard(song, game, song._index)).join("");
+        const cardsHtml = songs.map((song) => renderSongCard(song, game)).join("");
         const countLabel =
           songs.length === game.songs.length
             ? `${game.songs.length} canciones`
@@ -834,17 +1792,12 @@
     els.catalog.innerHTML = html;
   }
 
-  function pickRandomSong() {
-    const pool = getFilteredPool();
-
-    if (pool.length === 0) {
-      els.randomSpotlight.hidden = true;
-      return;
-    }
-
-    const pick = pool[Math.floor(Math.random() * pool.length)];
+  function renderRandomSpotlight(pick) {
     const ytUrl = buildYoutubeUrl(pick.game.title, pick.song.title, pick.song.artist);
     const listenBtn = getListenBtnContent(pick.song._key);
+    const key = escapeHtml(pick.song._key);
+    const inCart = isInPlaylist(pick.song._key);
+    const isFav = memory.favorites.has(pick.song._key);
     const extraNote = pick.song.unlockInfo
       ? ` · ${pick.song.unlockInfo}`
       : pick.song.alternate
@@ -865,8 +1818,21 @@
         </div>
       </div>
       <div class="spotlight-actions">
-        <button type="button" class="${listenBtn.cls}" data-song-key="${escapeHtml(pick.song._key)}">
+        <button type="button" class="${listenBtn.cls}" data-song-key="${key}">
           ${listenBtn.html}
+        </button>
+        <button type="button" class="spotlight-mini-btn ${inCart ? "is-active" : ""}" data-action="cart" data-song-key="${key}">
+          ${inCart ? ICONS.cartCheck : ICONS.cartAdd}
+          <span>${inCart ? "En lista" : "Sumar"}</span>
+        </button>
+        <button type="button" class="spotlight-mini-btn ${isFav ? "is-active" : ""}" data-action="favorite" data-song-key="${key}" title="Favorita">
+          ${isFav ? ICONS.starFilled : ICONS.starOutline}
+        </button>
+        <button type="button" class="spotlight-mini-btn" data-action="played" data-song-key="${key}" title="Marcar como ya jugada">
+          ${ICONS.check}
+        </button>
+        <button type="button" class="spotlight-mini-btn" data-action="hidden" data-song-key="${key}" title="Ocultar canción">
+          ${ICONS.eyeOff}
         </button>
         <a class="yt-link" href="${ytUrl}" target="_blank" rel="noopener noreferrer">Ver gameplay</a>
         <button type="button" class="spotlight-close" id="closeSpotlight" aria-label="Cerrar sugerencia">×</button>
@@ -878,14 +1844,34 @@
     if (closeBtn) {
       closeBtn.addEventListener("click", () => {
         els.randomSpotlight.hidden = true;
+        state.spotlightKey = null;
       });
     }
+  }
+
+  function pickRandomSong() {
+    const pool = getFilteredPool();
+
+    if (pool.length === 0) {
+      els.randomSpotlight.hidden = true;
+      state.spotlightKey = null;
+      return;
+    }
+
+    const candidates =
+      pool.length > 1 && state.spotlightKey
+        ? pool.filter((p) => p.song._key !== state.spotlightKey)
+        : pool;
+    const pick = candidates[Math.floor(Math.random() * candidates.length)];
+    state.spotlightKey = pick.song._key;
+    renderRandomSpotlight(pick);
   }
 
   function resetFilters() {
     state.selectedGame = "all";
     state.filter = "all";
     state.query = "";
+    state.spotlightKey = null;
     els.searchInput.value = "";
     els.clearSearch.hidden = true;
     els.randomSpotlight.hidden = true;
@@ -907,12 +1893,12 @@
   }
 
   function initTheme() {
-    applyTheme(localStorage.getItem("solobaila-theme") === "light");
+    applyTheme(safeGetStorage("solobaila-theme") === "light");
 
     els.themeToggle.addEventListener("click", () => {
       const nextLight = !document.body.classList.contains("light");
       applyTheme(nextLight);
-      localStorage.setItem("solobaila-theme", nextLight ? "light" : "dark");
+      safeSetStorage("solobaila-theme", nextLight ? "light" : "dark");
     });
   }
 
@@ -923,12 +1909,24 @@
     }
   }
 
+  function handleActionClick(e) {
+    const actionBtn = e.target.closest("[data-action][data-song-key]");
+    if (!actionBtn) return false;
+    const { action, songKey } = actionBtn.dataset;
+    if (action === "cart") togglePlaylist(songKey);
+    else if (action === "favorite") toggleFavorite(songKey);
+    else if (action === "played") togglePlayed(songKey);
+    else if (action === "hidden") toggleHidden(songKey);
+    return true;
+  }
+
   function bindEvents() {
     els.gameTabs.addEventListener("click", (e) => {
       const btn = e.target.closest(".game-tab");
       if (!btn) return;
       state.selectedGame = btn.dataset.game;
       els.randomSpotlight.hidden = true;
+      state.spotlightKey = null;
       renderGameTabs();
       renderCatalog();
       if (state.selectedGame === "all") {
@@ -957,21 +1955,118 @@
       const btn = e.target.closest(".filter-chip");
       if (!btn) return;
       state.filter = btn.dataset.filter;
+      els.randomSpotlight.hidden = true;
+      state.spotlightKey = null;
       updateFilterChipsUI();
+      renderGameTabs();
       renderCatalog();
     });
 
-    els.randomBtn.addEventListener("click", pickRandomSong);
+    els.resultsMeta.addEventListener("click", (e) => {
+      const filterJump = e.target.closest("[data-meta-filter]");
+      if (filterJump) {
+        state.filter = filterJump.dataset.metaFilter;
+        updateFilterChipsUI();
+        renderGameTabs();
+        renderCatalog();
+        return;
+      }
+      const actionBtn = e.target.closest("[data-meta-action]");
+      if (actionBtn) {
+        if (actionBtn.dataset.metaAction === "clear-played") clearMemoryCategory("played");
+        else if (actionBtn.dataset.metaAction === "clear-hidden") clearMemoryCategory("hidden");
+      }
+    });
 
-    // Delegación para botones "Escuchar" en el catálogo y en el spotlight aleatorio
-    const handleListenClick = (e) => {
+    els.randomBtn.addEventListener("click", pickRandomSong);
+    els.playlistBtn.addEventListener("click", openPlaylistDrawer);
+    els.playlistFab.addEventListener("click", openPlaylistDrawer);
+    els.playlistClose.addEventListener("click", closePlaylistDrawer);
+    els.playlistBackdrop.addEventListener("click", closePlaylistDrawer);
+
+    els.playlistSortBtn.addEventListener("click", () => {
+      state.playlistSort = state.playlistSort === "game" ? "count" : "game";
+      safeSetStorage(PLAYLIST_SORT_KEY, state.playlistSort);
+      renderPlaylistDrawer();
+    });
+
+    els.playlistCopyBtn.addEventListener("click", copyPlaylistToClipboard);
+    els.playlistClearBtn.addEventListener("click", () => clearMemoryCategory("playlist"));
+
+    els.playlistBody.addEventListener("click", (e) => {
+      const groupDoneBtn = e.target.closest("[data-cart-group-done]");
+      if (groupDoneBtn) {
+        markGameGroupPlayed(groupDoneBtn.dataset.cartGroupDone);
+        return;
+      }
+
+      const playBtn = e.target.closest(".listen-btn[data-song-key]");
+      if (playBtn) {
+        togglePlaySongByKey(playBtn.dataset.songKey);
+        return;
+      }
+
+      const itemAction = e.target.closest("[data-cart-action][data-song-key]");
+      if (itemAction) {
+        const { cartAction, songKey } = itemAction.dataset;
+        if (cartAction === "remove") {
+          togglePlaylist(songKey);
+        } else if (cartAction === "mark-played") {
+          togglePlayed(songKey, { forcePlayed: true });
+        }
+      }
+    });
+
+    // Modal de memoria local
+    els.memoryBtn.addEventListener("click", openMemoryModal);
+    els.memoryClose.addEventListener("click", closeMemoryModal);
+    els.memoryModal.addEventListener("click", (e) => {
+      if (e.target === els.memoryModal) closeMemoryModal();
+      const clearBtn = e.target.closest("[data-memory-clear]");
+      if (clearBtn && !clearBtn.disabled) {
+        clearMemoryCategory(clearBtn.dataset.memoryClear);
+      }
+    });
+
+    els.memoryExportBtn.addEventListener("click", exportMemoryJson);
+    els.memoryImportBtn.addEventListener("click", () => {
+      els.memoryImportInput.value = "";
+      els.memoryImportInput.click();
+    });
+    els.memoryImportInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) importMemoryJson(file);
+    });
+
+    // Toast Deshacer
+    els.toastUndo.addEventListener("click", () => {
+      if (!lastUndoSnapshot) return;
+      const snap = lastUndoSnapshot;
+      lastUndoSnapshot = null;
+      restoreSnapshot(snap);
+      els.toast.hidden = true;
+    });
+
+    // Tecla Escape para cerrar panel o modal
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (state.memoryModalOpen) {
+        closeMemoryModal();
+      } else if (state.drawerOpen) {
+        closePlaylistDrawer();
+      }
+    });
+
+    // Delegación para acciones y botones "Escuchar" en el catálogo y spotlight
+    const handleCatalogOrSpotlightClick = (e) => {
+      if (handleActionClick(e)) return;
       const btn = e.target.closest(".listen-btn[data-song-key], .cover[data-song-key]");
       if (!btn) return;
       togglePlaySongByKey(btn.dataset.songKey);
     };
 
-    els.catalog.addEventListener("click", handleListenClick);
-    els.randomSpotlight.addEventListener("click", handleListenClick);
+    els.catalog.addEventListener("click", handleCatalogOrSpotlightClick);
+    els.randomSpotlight.addEventListener("click", handleCatalogOrSpotlightClick);
 
     // Si falla alguna portada del CDN, ocultamos la imagen y queda la tapa de color plano
     const handleCoverError = (e) => {
@@ -981,20 +2076,15 @@
         const cover = img.closest(".cover");
         if (cover) cover.classList.remove("has-img");
         img.remove();
-      } else if (img.classList.contains("spotlight-cover")) {
+      } else if (img.classList.contains("spotlight-cover") || img.closest(".cart-thumb")) {
         img.remove();
       }
     };
     els.catalog.addEventListener("error", handleCoverError, true);
     els.randomSpotlight.addEventListener("error", handleCoverError, true);
+    els.playlistBody.addEventListener("error", handleCoverError, true);
 
-    window.addEventListener(
-      "scroll",
-      () => {
-        els.backToTop.hidden = window.scrollY < 450;
-      },
-      { passive: true }
-    );
+    window.addEventListener("scroll", updateFloatingButtons, { passive: true });
 
     els.backToTop.addEventListener("click", () => {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1003,10 +2093,12 @@
 
   // Inicialización
   indexAllSongs();
+  loadMemory();
   initTheme();
   initAudioPlayerEvents();
   initHashRouting();
   initStats();
+  syncMemoryCountersUI();
   renderGameTabs();
   renderCatalog();
   bindEvents();
