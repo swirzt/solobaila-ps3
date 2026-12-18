@@ -778,6 +778,7 @@ const GAMES_DATA = [
         "title": "Time Warp",
         "artist": "Halloween Thrills",
         "coverOf": "The Rocky Horror Picture Show",
+        "previewArtist": "Richard O'Brien",
         "year": 1975,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/2/23/Timewarpquat_jdu_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20200205002304"
@@ -1176,6 +1177,7 @@ const GAMES_DATA = [
       {
         "title": "Prince Ali",
         "artist": "Disney's Aladdin",
+        "previewArtist": "Robin Williams",
         "year": 1992,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/3/3f/Princeali_jd2014_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20230216022956"
@@ -1468,6 +1470,7 @@ const GAMES_DATA = [
       {
         "title": "Let It Go",
         "artist": "Disney's Frozen",
+        "previewArtist": "Idina Menzel",
         "year": 2013,
         "unlockType": "base",
         "alternate": {
@@ -1685,6 +1688,7 @@ const GAMES_DATA = [
       {
         "title": "Balkan Blast Remix",
         "artist": "Angry Birds",
+        "previewArtist": "Ari Pulkkinen",
         "year": 2015,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/8/86/Angrybirds_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20170208081936"
@@ -1853,6 +1857,7 @@ const GAMES_DATA = [
       {
         "title": "Junto a Ti",
         "artist": "Disney's Violetta",
+        "previewArtist": "TINI",
         "year": 2012,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/a/a7/Juntoati_jd2016_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20170208083212"
@@ -1965,6 +1970,7 @@ const GAMES_DATA = [
       {
         "title": "Under the Sea",
         "artist": "Disney's The Little Mermaid",
+        "previewArtist": "Samuel E. Wright",
         "year": 1989,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/b/be/Underthesea_jd2016_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20170208083936"

@@ -44,7 +44,7 @@ Cada lista que se instala desde el disco de soporte figura como un juego más, p
 - **Separado por juego** con pestañas rápidas y enlace directo por hash (ej. `#jd2018`, `#jd2021`, `#mod-abba`).
 - **Aviso de canciones repetidas**: cada canción indica en qué otros juegos está (y con qué versión), para elegir la que quede más a mano sin cambiar de juego.
 - **Datos de los mods**: versiones alternativas, Mashup, Fan, VIP y Double Rumble, y aviso en las canciones que no traen video.
-- **Mi lista para jugar**: se agrupa por juego para cambiar de disco lo menos posible, y se puede ordenar o copiar.
+- **Mi lista para jugar**: se agrupa por juego para cambiar de disco lo menos posible; se puede ordenar, copiar como texto, compartir por **WhatsApp** o con un **link directo** para abrir en otro dispositivo, y exportar/importar en `.json`.
 - **Favoritas, ya jugadas y ocultas**, guardadas solo en el dispositivo (`localStorage`), con respaldo en `.json`.
 - **Reproductor integrado**: adelanto de 30 segundos de cada canción (iTunes Search API con fallback a Deezer), con barra flotante, portada, progreso, volumen y tema al azar. Si no encuentra adelanto, lo avisa.
 - **Enlaces a YouTube** en cada canción para ver el gameplay, y enlace adicional cuando tiene rutina alterna o *Extreme*.

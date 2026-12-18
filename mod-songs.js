@@ -166,6 +166,7 @@ GAMES_DATA.push(...[
       {
         "title": "I'm Still Standing",
         "artist": "Top Culture",
+        "coverOf": "Elton John",
         "year": 1983,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/2/29/Imstillstanding_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20181022220332"
@@ -373,6 +374,7 @@ GAMES_DATA.push(...[
       {
         "title": "Sweet Little Unforgettable Thing",
         "artist": "Bea Miller",
+        "previewTitle": "S.L.U.T.",
         "year": 2017,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/7/76/Sweetlittle_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20181129165931"
@@ -401,6 +403,7 @@ GAMES_DATA.push(...[
       {
         "title": "Un Poco Loco",
         "artist": "Disney's Coco",
+        "previewArtist": "Anthony Gonzalez",
         "year": 2017,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/2/20/Pocoloco_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20181022233357"
@@ -438,6 +441,7 @@ GAMES_DATA.push(...[
       {
         "title": "Work Work",
         "artist": "Britney Spears",
+        "previewTitle": "Work Bitch",
         "year": 2013,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/0/07/Workwork_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20181009192755"
@@ -445,6 +449,7 @@ GAMES_DATA.push(...[
       {
         "title": "Work Work",
         "artist": "Britney Spears",
+        "previewTitle": "Work Bitch",
         "year": 2013,
         "unlockType": "base",
         "variant": "Alternativa",
@@ -863,6 +868,7 @@ GAMES_DATA.push(...[
       {
         "title": "Tel Aviv",
         "artist": "Omer Adam ft. Arisa",
+        "previewTitle": "תל אביב",
         "year": 2013,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/6/6b/Telaviv_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20191103210749"
@@ -1343,6 +1349,7 @@ GAMES_DATA.push(...[
       {
         "title": "You've Got A Friend In Me",
         "artist": "Disney•Pixar's Toy Story",
+        "previewArtist": "Randy Newman",
         "year": 1995,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/4/43/Friendinme_cover_generic.jpg/revision/latest/scale-to-width-down/400?cb=20201105151059"
@@ -1934,6 +1941,7 @@ GAMES_DATA.push(...[
       {
         "title": "Chicken Payback",
         "artist": "A Band of Bees",
+        "previewArtist": "The Bees",
         "year": 2004,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/4/45/ChickenPayback_Cover_Generic.png/revision/latest/scale-to-width-down/400?cb=20200910094637"
@@ -2086,6 +2094,7 @@ GAMES_DATA.push(...[
       {
         "title": "Jump",
         "artist": "Studio Allstars",
+        "coverOf": "Kris Kross",
         "year": 1992,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/3/3b/Jump_jdu_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20230425071944"
@@ -2101,6 +2110,7 @@ GAMES_DATA.push(...[
       {
         "title": "Katti Kalandal",
         "artist": "Bollywood",
+        "previewArtist": "M.S. Viswanathan",
         "year": 2004,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/d/d4/Bollywood_jd2_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20170716233052"
@@ -3038,6 +3048,7 @@ GAMES_DATA.push(...[
       {
         "title": "India Waale",
         "artist": "From the movie Happy New Year",
+        "previewArtist": "Neeti Mohan",
         "year": 2014,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/1/10/Indiawaaledlc_jd2015_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20200118113003"
@@ -3433,6 +3444,7 @@ GAMES_DATA.push(...[
       {
         "title": "Hold My Hand",
         "artist": "Jesse Glynne",
+        "previewArtist": "Jess Glynne",
         "year": 2015,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/2/20/Holdmyhand_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20170208083040"
@@ -3447,6 +3459,8 @@ GAMES_DATA.push(...[
       {
         "title": "Imya 505",
         "artist": "Vremya i Steklo",
+        "previewTitle": "Имя 505",
+        "previewArtist": "Время и Стекло",
         "year": 2015,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/e/e3/Imya505_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20200628122549"
@@ -3593,6 +3607,7 @@ GAMES_DATA.push(...[
       {
         "title": "SMILE",
         "artist": "IOWA",
+        "previewTitle": "Улыбайся",
         "year": 2012,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/3/3a/Ulibayssia_jdu_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20200625161658"
@@ -3622,6 +3637,8 @@ GAMES_DATA.push(...[
       {
         "title": "Sun",
         "artist": "Demo",
+        "previewTitle": "Солнышко",
+        "previewArtist": "Демо",
         "year": 1999,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/a/a0/Sun_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20171025185218"
@@ -3931,6 +3948,7 @@ GAMES_DATA.push(...[
       {
         "title": "Into The Unknown",
         "artist": "Disney's Frozen 2",
+        "previewArtist": "Idina Menzel",
         "year": 2019,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/f/f1/Lullaby_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20191123054754"
@@ -4460,6 +4478,7 @@ GAMES_DATA.push(...[
       {
         "title": "I Like to Move It",
         "artist": "The Just Dance Kids",
+        "coverOf": "Reel 2 Real",
         "year": 1993,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/9/9c/Iliketomoveit_jdu_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20240603181454"
@@ -4495,6 +4514,7 @@ GAMES_DATA.push(...[
       {
         "title": "The Lion Sleeps Tonight (Wimoweh)",
         "artist": "The Just Dance Kids",
+        "coverOf": "The Tokens",
         "year": 1961,
         "unlockType": "base",
         "cover": "https://static.wikia.nocookie.net/justdance/images/d/d5/Lionsleeps_jdc_cover_generic.png/revision/latest/scale-to-width-down/400?cb=20241015034128"

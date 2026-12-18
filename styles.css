@@ -1325,6 +1325,80 @@ body.modal-open {
   border-color: var(--danger);
 }
 
+.drawer-share-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.6rem 1.25rem;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.drawer-share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--ink);
+  padding: 0.34rem 0.65rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.drawer-share-btn:hover {
+  border-color: var(--ink);
+}
+
+.drawer-share-btn .icon {
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.drawer-share-btn.is-whatsapp {
+  background: #25d366;
+  border-color: #25d366;
+  color: #0b2416;
+}
+
+.drawer-share-btn.is-whatsapp:hover {
+  filter: brightness(1.06);
+  border-color: #25d366;
+}
+
+body.light .drawer-share-btn.is-whatsapp {
+  background: #15803d;
+  border-color: #15803d;
+  color: #ffffff;
+}
+
+body.light .drawer-share-btn.is-whatsapp:hover {
+  background: #126b33;
+  border-color: #126b33;
+  filter: none;
+}
+
+.drawer-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.drawer-empty-secondary {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--ink);
+  padding: 0.55rem 1rem;
+  font-weight: 700;
+}
+
+.drawer-empty-secondary:hover {
+  border-color: var(--ink);
+}
+
 .drawer-body {
   flex: 1;
   overflow-y: auto;
@@ -1606,6 +1680,103 @@ body.modal-open {
 
 .memory-action-btn.is-danger:hover:not(:disabled) {
   border-color: var(--danger);
+}
+
+.memory-action-btn.is-primary {
+  background: var(--pink);
+  border-color: var(--pink);
+  color: #ffffff;
+}
+
+.memory-action-btn.is-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  border-color: var(--pink);
+}
+
+.shared-preview {
+  max-height: 44vh;
+  overflow-y: auto;
+  margin: 0.9rem 1.25rem 1.1rem;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.shared-preview-group {
+  border-top: 1px solid var(--line);
+}
+
+.shared-preview-group:first-child {
+  border-top: 0;
+}
+
+.shared-preview-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.75rem;
+  background: var(--game-accent);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  text-shadow: 0.05em 0.05em 0 var(--night);
+}
+
+.shared-preview-group-count {
+  font-family: var(--font-body);
+  font-style: normal;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: none;
+  text-shadow: none;
+  padding: 0.06rem 0.4rem;
+  background: var(--night);
+}
+
+.shared-preview-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem 0.75rem 0.45rem;
+  background: var(--bg);
+}
+
+.shared-preview-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.22rem 0;
+  font-size: 0.86rem;
+  border-top: 1px solid var(--line);
+}
+
+.shared-preview-list li:first-child {
+  border-top: 0;
+}
+
+.shared-preview-song {
+  font-weight: 700;
+  min-width: 0;
+}
+
+.shared-preview-artist {
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: right;
+  flex-shrink: 0;
+  max-width: 48%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shared-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 /* ==========================================================================

@@ -72,7 +72,7 @@
     href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;700&family=Barlow+Condensed:ital,wght@0,600;0,800;1,800;1,900&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
   <header class="masthead">
@@ -336,8 +336,8 @@
         Orden: por catálogo
       </button>
       <div class="drawer-tools-right">
-        <button id="playlistCopyBtn" class="drawer-tool-btn" type="button" title="Copiar lista agrupada por juego">
-          Copiar
+        <button id="playlistCopyBtn" class="drawer-tool-btn" type="button" title="Copiar lista como texto agrupado por juego">
+          Copiar texto
         </button>
         <button id="playlistClearBtn" class="drawer-tool-btn is-danger" type="button" title="Vaciar toda la lista">
           Vaciar
@@ -345,8 +345,48 @@
       </div>
     </div>
 
+    <div id="playlistShareBar" class="drawer-share-bar" hidden>
+      <button id="playlistWhatsappBtn" class="drawer-share-btn is-whatsapp" type="button" title="Enviar lista y link por WhatsApp">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm5.79 14.07c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.8-4.18-4.94-4.37-.14-.2-1.18-1.57-1.18-3 0-1.43.75-2.13 1.01-2.42.27-.29.58-.36.78-.36h.56c.18 0 .42-.07.66.5.24.58.82 2.01.9 2.16.07.14.12.31.02.5-.1.2-.15.32-.29.49-.15.17-.31.38-.44.51-.14.14-.3.3-.13.59.17.29.75 1.24 1.62 2.01 1.11.99 2.05 1.3 2.34 1.44.29.15.46.12.63-.07.17-.2.73-.85.92-1.14.19-.29.39-.24.66-.14.27.1 1.7.8 1.99.95.29.14.49.22.56.34.07.12.07.7-.17 1.38z"/></svg>
+        <span>WhatsApp</span>
+      </button>
+      <button id="playlistShareLinkBtn" class="drawer-share-btn" type="button" title="Copiar link para abrir esta lista en otro dispositivo">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7a5 5 0 0 0 0 10h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4a5 5 0 0 0 0-10z"/></svg>
+        <span>Copiar link</span>
+      </button>
+      <button id="playlistExportBtn" class="drawer-share-btn" type="button" title="Exportar lista como archivo .json">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>
+        <span>Exportar .json</span>
+      </button>
+      <button id="playlistImportBtn" class="drawer-share-btn" type="button" title="Importar lista desde un archivo .json">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14v-2H5v2zm4-4h6v-6h4l-7-7-7 7h4v6z"/></svg>
+        <span>Importar</span>
+      </button>
+    </div>
+    <input type="file" id="playlistImportInput" accept="application/json,.json" hidden />
+
     <div id="playlistBody" class="drawer-body"></div>
   </aside>
+
+  <!-- MODAL: IMPORTAR LISTA COMPARTIDA -->
+  <div id="sharedPlaylistModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="sharedPlaylistTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="sharedPlaylistTitle" class="drawer-title">Lista compartida</h2>
+          <p id="sharedPlaylistSubtitle" class="drawer-subtitle"></p>
+        </div>
+        <button id="sharedPlaylistClose" class="drawer-close" type="button" aria-label="Cerrar lista compartida">×</button>
+      </div>
+      <p id="sharedPlaylistNote" class="modal-note"></p>
+      <div id="sharedPlaylistPreview" class="shared-preview"></div>
+      <div class="memory-section shared-actions">
+        <button type="button" class="memory-action-btn is-primary" id="sharedPlaylistMergeBtn">Sumar a mi lista</button>
+        <button type="button" class="memory-action-btn" id="sharedPlaylistReplaceBtn">Reemplazar mi lista</button>
+        <button type="button" class="memory-action-btn" id="sharedPlaylistCancelBtn">Cancelar</button>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL: MEMORIA LOCAL DEL DISPOSITIVO -->
   <div id="memoryModal" class="modal-backdrop" hidden>
@@ -406,8 +446,8 @@
     ↑
   </button>
 
-  <script src="songs.js?v=4"></script>
-  <script src="mod-songs.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="songs.js?v=5"></script>
+  <script src="mod-songs.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

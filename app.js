@@ -3,6 +3,10 @@
 
   const MEMORY_STORAGE_KEY = "solobaila-memory-v1";
   const PLAYLIST_SORT_KEY = "solobaila-playlist-sort";
+  const CANONICAL_SITE_URL = "https://justdance.wirzt.com.ar/";
+  const SHARE_PARAM = "lista";
+  const SHARE_BASE62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  const SHARE_CODE_SPACE = Math.pow(62, 5);
 
   const state = {
     selectedGame: "all",
@@ -11,7 +15,9 @@
     spotlightKey: null,
     playlistSort: "game", // "game" | "count"
     drawerOpen: false,
-    memoryModalOpen: false
+    memoryModalOpen: false,
+    sharedModalOpen: false,
+    pendingSharedKeys: []
   };
 
   const memory = {
@@ -37,6 +43,8 @@
   let toastTimer = null;
 
   const songLookup = new Map();
+  const songCodeToKey = new Map();
+  const songKeyToCode = new Map();
 
   const els = {
     statGames: document.getElementById("statGames"),
@@ -86,7 +94,24 @@
     playlistSortBtn: document.getElementById("playlistSortBtn"),
     playlistCopyBtn: document.getElementById("playlistCopyBtn"),
     playlistClearBtn: document.getElementById("playlistClearBtn"),
+    playlistShareBar: document.getElementById("playlistShareBar"),
+    playlistWhatsappBtn: document.getElementById("playlistWhatsappBtn"),
+    playlistShareLinkBtn: document.getElementById("playlistShareLinkBtn"),
+    playlistExportBtn: document.getElementById("playlistExportBtn"),
+    playlistImportBtn: document.getElementById("playlistImportBtn"),
+    playlistImportInput: document.getElementById("playlistImportInput"),
     playlistBody: document.getElementById("playlistBody"),
+
+    // Shared playlist modal elements
+    sharedPlaylistModal: document.getElementById("sharedPlaylistModal"),
+    sharedPlaylistTitle: document.getElementById("sharedPlaylistTitle"),
+    sharedPlaylistSubtitle: document.getElementById("sharedPlaylistSubtitle"),
+    sharedPlaylistClose: document.getElementById("sharedPlaylistClose"),
+    sharedPlaylistNote: document.getElementById("sharedPlaylistNote"),
+    sharedPlaylistPreview: document.getElementById("sharedPlaylistPreview"),
+    sharedPlaylistMergeBtn: document.getElementById("sharedPlaylistMergeBtn"),
+    sharedPlaylistReplaceBtn: document.getElementById("sharedPlaylistReplaceBtn"),
+    sharedPlaylistCancelBtn: document.getElementById("sharedPlaylistCancelBtn"),
 
     // Memory modal elements
     memoryModal: document.getElementById("memoryModal"),
@@ -176,13 +201,6 @@
       .replace(/[\u0300-\u036f]/g, "");
   }
 
-  function cleanTokens(str) {
-    return normalizeText(str)
-      .replace(/[^a-z0-9\s]/g, " ")
-      .split(/\s+/)
-      .filter((t) => t.length > 1);
-  }
-
   function formatTime(sec) {
     if (!Number.isFinite(sec) || sec < 0) return "0:00";
     const s = Math.floor(sec);
@@ -194,6 +212,21 @@
   function makeSongKey(gameId, song) {
     const key = `${gameId}::${normalizeText(song.title)}::${normalizeText(song.artist)}`;
     return song.variant ? `${key}::${normalizeText(song.variant)}` : key;
+  }
+
+  function makeSongShortCode(key) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < key.length; i++) {
+      h ^= key.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    let n = (h >>> 0) % SHARE_CODE_SPACE;
+    let code = "";
+    for (let i = 0; i < 5; i++) {
+      code = SHARE_BASE62[n % 62] + code;
+      n = Math.floor(n / 62);
+    }
+    return code;
   }
 
   function variantLabel(song) {
@@ -226,6 +259,11 @@
         song._index = idx;
         song._key = makeSongKey(game.id, song);
         songLookup.set(song._key, { game, song });
+        const code = makeSongShortCode(song._key);
+        songKeyToCode.set(song._key, code);
+        if (!songCodeToKey.has(code)) {
+          songCodeToKey.set(code, song._key);
+        }
       });
     });
     markSharedSongs();
@@ -752,9 +790,9 @@
      CARRITO / PLAYLIST AGRUPADA POR JUEGO
      ======================================================================== */
 
-  function getPlaylistGroups() {
+  function getPlaylistGroupsForKeys(keys, sortMode = state.playlistSort) {
     const byGame = new Map();
-    memory.playlist.forEach((key) => {
+    keys.forEach((key) => {
       const entry = songLookup.get(key);
       if (!entry) return;
       const gameId = entry.game.id;
@@ -765,12 +803,64 @@
     });
 
     const groups = Array.from(byGame.values());
-    if (state.playlistSort === "count") {
+    if (sortMode === "count") {
       groups.sort((a, b) => b.songs.length - a.songs.length || a.game._order - b.game._order);
     } else {
       groups.sort((a, b) => a.game._order - b.game._order);
     }
     return groups;
+  }
+
+  function getPlaylistGroups() {
+    return getPlaylistGroupsForKeys(memory.playlist, state.playlistSort);
+  }
+
+  function encodePlaylistToParam(keys) {
+    const codes = [];
+    const seen = new Set();
+    keys.forEach((key) => {
+      const code = songKeyToCode.get(key);
+      if (code && !seen.has(key)) {
+        seen.add(key);
+        codes.push(code);
+      }
+    });
+    return codes.length > 0 ? `1${codes.join("")}` : "";
+  }
+
+  function decodePlaylistFromParam(param) {
+    const raw = String(param || "").trim();
+    if (!raw || raw[0] !== "1") return [];
+    const body = raw.slice(1);
+    if (body.length === 0 || body.length % 5 !== 0) return [];
+    const seen = new Set();
+    const out = [];
+    for (let i = 0; i < body.length; i += 5) {
+      const code = body.slice(i, i + 5);
+      const key = songCodeToKey.get(code);
+      if (key && !seen.has(key)) {
+        seen.add(key);
+        out.push(key);
+      }
+    }
+    return out;
+  }
+
+  function buildSharePlaylistUrl(keys = memory.playlist) {
+    const encoded = encodePlaylistToParam(keys);
+    if (!encoded) return "";
+    const base =
+      window.location.protocol === "file:"
+        ? CANONICAL_SITE_URL
+        : `${window.location.origin}${window.location.pathname}`;
+    const url = new URL(base);
+    url.searchParams.set(SHARE_PARAM, encoded);
+    return url.toString();
+  }
+
+  function syncBodyModalLock() {
+    const anyOpen = state.drawerOpen || state.memoryModalOpen || state.sharedModalOpen;
+    document.body.classList.toggle("modal-open", anyOpen);
   }
 
   function renderPlaylistDrawer() {
@@ -784,6 +874,7 @@
     if (totalSongs === 0) {
       els.playlistSubtitle.textContent = "Armá tu sesión agrupada por juego";
       els.playlistTools.hidden = true;
+      els.playlistShareBar.hidden = true;
 
       let availableFavs = 0;
       memory.favorites.forEach((k) => {
@@ -802,13 +893,23 @@
             Tocá <strong>Sumar</strong> en las canciones que quieras bailar. Acá se agrupan automáticamente por juego
             para que no tengas que cambiar de Just Dance todo el tiempo en la PS3.
           </p>
-          ${favShortcutHtml}
+          <div class="drawer-empty-actions">
+            ${favShortcutHtml}
+            <button type="button" class="drawer-empty-secondary" id="emptyImportPlaylistBtn">Importar lista (.json)</button>
+          </div>
         </div>
       `;
 
       const loadFavBtn = document.getElementById("loadFavsToCartBtn");
       if (loadFavBtn) {
         loadFavBtn.addEventListener("click", loadFavoritesIntoPlaylist);
+      }
+      const emptyImportBtn = document.getElementById("emptyImportPlaylistBtn");
+      if (emptyImportBtn) {
+        emptyImportBtn.addEventListener("click", () => {
+          els.playlistImportInput.value = "";
+          els.playlistImportInput.click();
+        });
       }
       return;
     }
@@ -817,6 +918,7 @@
     const gameWord = totalGames === 1 ? "juego" : "juegos";
     els.playlistSubtitle.textContent = `${totalSongs} ${songWord} en ${totalGames} ${gameWord} · agrupadas por disco`;
     els.playlistTools.hidden = false;
+    els.playlistShareBar.hidden = false;
 
     els.playlistBody.innerHTML = groups
       .map(({ game, songs }) => {
@@ -914,6 +1016,27 @@
       .join("");
   }
 
+  async function copyText(text, successMsg) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(successMsg);
+    } catch (_) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMsg);
+      } catch (__) {
+        showToast("No se pudo copiar automáticamente");
+      }
+      document.body.removeChild(ta);
+    }
+  }
+
   async function copyPlaylistToClipboard() {
     const groups = getPlaylistGroups();
     if (groups.length === 0) return;
@@ -932,26 +1055,252 @@
       lines.push("");
     });
 
-    const text = lines.join("\n").trim();
+    await copyText(lines.join("\n").trim(), "Lista copiada al portapapeles");
+  }
 
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast("Lista copiada al portapapeles");
-    } catch (_) {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand("copy");
-        showToast("Lista copiada al portapapeles");
-      } catch (__) {
-        showToast("No se pudo copiar automáticamente");
-      }
-      document.body.removeChild(ta);
+  async function copyPlaylistShareLink() {
+    const url = buildSharePlaylistUrl();
+    if (!url) return;
+    await copyText(url, "Link de la lista copiado");
+  }
+
+  function buildWhatsappShareUrl() {
+    const groups = getPlaylistGroups();
+    if (groups.length === 0) return "";
+
+    const totalSongs = memory.playlist.length;
+    const songWord = totalSongs === 1 ? "canción" : "canciones";
+    const gameWord = groups.length === 1 ? "juego" : "juegos";
+    const shareUrl = buildSharePlaylistUrl();
+    const header = `*Solo Baila PS3* — Mi lista para jugar (${totalSongs} ${songWord} en ${groups.length} ${gameWord})`;
+    const footer = `Abrí este link para cargar la lista en tu dispositivo:\n${shareUrl}`;
+
+    const fullLines = [header, ""];
+    groups.forEach(({ game, songs }) => {
+      fullLines.push(`*${game.title} (${songs.length})*`);
+      songs.forEach((song) => {
+        fullLines.push(`• ${song.title} — ${artistLine(song)}`);
+      });
+      fullLines.push("");
+    });
+    fullLines.push(footer);
+
+    const makeWaUrl = (msg) => `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    const fullUrl = makeWaUrl(fullLines.join("\n"));
+    if (fullUrl.length <= 1900) return fullUrl;
+
+    const compactLines = [header, ""];
+    groups.forEach(({ game, songs }) => {
+      const countLabel = songs.length === 1 ? "1 tema" : `${songs.length} temas`;
+      compactLines.push(`• ${game.title} (${countLabel})`);
+    });
+    compactLines.push("", footer);
+
+    const compactUrl = makeWaUrl(compactLines.join("\n"));
+    if (compactUrl.length <= 1900) return compactUrl;
+
+    return makeWaUrl(`${header}\n\n${footer}`);
+  }
+
+  function sharePlaylistViaWhatsapp() {
+    const waUrl = buildWhatsappShareUrl();
+    if (!waUrl) return;
+    const win = window.open(waUrl, "_blank", "noopener,noreferrer");
+    if (!win) {
+      window.location.href = waUrl;
     }
+  }
+
+  function downloadJsonFile(payload, filename) {
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function exportPlaylistJson() {
+    if (memory.playlist.length === 0) return;
+    const payload = {
+      app: "solobaila-ps3",
+      type: "playlist",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      playlist: memory.playlist
+    };
+    downloadJsonFile(payload, "solobaila-ps3-lista.json");
+    showToast("Lista exportada (.json)");
+  }
+
+  function importPlaylistJson(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ""));
+        if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.playlist)) {
+          showToast("El archivo no contiene una lista válida");
+          return;
+        }
+        const keys = sanitizeKeyList(parsed.playlist);
+        if (keys.length === 0) {
+          showToast("La lista del archivo está vacía o no coincide con el catálogo");
+          return;
+        }
+        handleIncomingPlaylist(keys, "file");
+      } catch (_) {
+        showToast("No se pudo leer el archivo JSON");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function openSharedPlaylistModal(keys, source) {
+    const groups = getPlaylistGroupsForKeys(keys, "game");
+    const totalSongs = keys.length;
+    const totalGames = groups.length;
+    const songWord = totalSongs === 1 ? "canción" : "canciones";
+    const gameWord = totalGames === 1 ? "juego" : "juegos";
+    const newKeysCount = keys.filter((k) => !isInPlaylist(k)).length;
+
+    state.pendingSharedKeys = keys.slice();
+    state.sharedModalOpen = true;
+
+    els.sharedPlaylistTitle.textContent = source === "file" ? "Importar lista" : "Lista compartida";
+    els.sharedPlaylistSubtitle.textContent = `${totalSongs} ${songWord} en ${totalGames} ${gameWord}`;
+
+    if (newKeysCount === 0) {
+      els.sharedPlaylistNote.textContent =
+        "Todas estas canciones ya están en tu lista actual. Podés reemplazar tu lista por esta o cancelar.";
+      els.sharedPlaylistMergeBtn.hidden = true;
+    } else {
+      const newWord = newKeysCount === 1 ? "canción nueva" : "canciones nuevas";
+      els.sharedPlaylistNote.textContent =
+        `Ya tenés ${memory.playlist.length} ${memory.playlist.length === 1 ? "canción" : "canciones"} en tu lista. ` +
+        `Esta lista trae ${newKeysCount} ${newWord}. ¿Qué querés hacer?`;
+      els.sharedPlaylistMergeBtn.hidden = false;
+      els.sharedPlaylistMergeBtn.textContent =
+        newKeysCount === totalSongs ? "Sumar a mi lista" : `Sumar ${newKeysCount} nuevas`;
+    }
+
+    els.sharedPlaylistPreview.innerHTML = groups
+      .map(({ game, songs }) => {
+        const countLabel = songs.length === 1 ? "1 tema" : `${songs.length} temas`;
+        const itemsHtml = songs
+          .map(
+            (song) => `
+              <li>
+                <span class="shared-preview-song">${escapeHtml(song.title)}</span>
+                <span class="shared-preview-artist">${escapeHtml(artistLine(song))}</span>
+              </li>
+            `
+          )
+          .join("");
+        return `
+          <div class="shared-preview-group" style="--game-accent:${game.accent}">
+            <div class="shared-preview-group-head">
+              <span>${escapeHtml(game.title)}</span>
+              <span class="shared-preview-group-count">${escapeHtml(countLabel)}</span>
+            </div>
+            <ul class="shared-preview-list">${itemsHtml}</ul>
+          </div>
+        `;
+      })
+      .join("");
+
+    els.sharedPlaylistModal.hidden = false;
+    syncBodyModalLock();
+    els.sharedPlaylistClose.focus();
+  }
+
+  function closeSharedPlaylistModal() {
+    state.sharedModalOpen = false;
+    state.pendingSharedKeys = [];
+    els.sharedPlaylistModal.hidden = true;
+    syncBodyModalLock();
+  }
+
+  function applySharedPlaylist(mode) {
+    const incoming = state.pendingSharedKeys.slice();
+    if (incoming.length === 0) {
+      closeSharedPlaylistModal();
+      return;
+    }
+
+    lastUndoSnapshot = snapshotMemory();
+    let msg = "";
+
+    if (mode === "merge") {
+      const added = incoming.filter((k) => !isInPlaylist(k));
+      added.forEach((k) => memory.playlist.push(k));
+      msg =
+        added.length === 1
+          ? "1 canción sumada a tu lista"
+          : `${added.length} canciones sumadas a tu lista`;
+    } else {
+      memory.playlist = incoming;
+      msg =
+        incoming.length === 1
+          ? "Lista reemplazada (1 canción)"
+          : `Lista reemplazada (${incoming.length} canciones)`;
+    }
+
+    saveMemory();
+    closeSharedPlaylistModal();
+    refreshAllMemoryUI(true);
+    openPlaylistDrawer();
+    showToast(msg, true);
+  }
+
+  function handleIncomingPlaylist(keys, source) {
+    if (!keys || keys.length === 0) {
+      showToast("El link de la lista no es válido o está vacío");
+      return;
+    }
+
+    const isSameList =
+      memory.playlist.length === keys.length && keys.every((k) => isInPlaylist(k));
+    if (isSameList) {
+      openPlaylistDrawer();
+      showToast("Ya tenías esta misma lista cargada");
+      return;
+    }
+
+    if (memory.playlist.length === 0) {
+      lastUndoSnapshot = snapshotMemory();
+      memory.playlist = keys.slice();
+      saveMemory();
+      refreshAllMemoryUI(true);
+      openPlaylistDrawer();
+      const songWord = keys.length === 1 ? "canción" : "canciones";
+      const prefix = source === "file" ? "Lista importada" : "Lista compartida cargada";
+      showToast(`${prefix} (${keys.length} ${songWord})`, true);
+      return;
+    }
+
+    openSharedPlaylistModal(keys, source);
+  }
+
+  function initSharedPlaylistFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has(SHARE_PARAM)) return;
+
+    const raw = params.get(SHARE_PARAM);
+    params.delete(SHARE_PARAM);
+    const cleanQuery = params.toString();
+    const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ""}${window.location.hash}`;
+    try {
+      history.replaceState(null, "", cleanUrl);
+    } catch (_) {
+      // Ignorar si replaceState no está permitido (ej. file:// en algunos navegadores)
+    }
+
+    const keys = decodePlaylistFromParam(raw);
+    handleIncomingPlaylist(keys, "link");
   }
 
   function openPlaylistDrawer() {
@@ -959,7 +1308,7 @@
     renderPlaylistDrawer();
     els.playlistBackdrop.hidden = false;
     els.playlistDrawer.hidden = false;
-    document.body.classList.add("modal-open");
+    syncBodyModalLock();
     els.playlistClose.focus();
   }
 
@@ -967,9 +1316,7 @@
     state.drawerOpen = false;
     els.playlistBackdrop.hidden = true;
     els.playlistDrawer.hidden = true;
-    if (!state.memoryModalOpen) {
-      document.body.classList.remove("modal-open");
-    }
+    syncBodyModalLock();
   }
 
   /* ========================================================================
@@ -1008,16 +1355,14 @@
     state.memoryModalOpen = true;
     renderMemoryModalStats();
     els.memoryModal.hidden = false;
-    document.body.classList.add("modal-open");
+    syncBodyModalLock();
     els.memoryClose.focus();
   }
 
   function closeMemoryModal() {
     state.memoryModalOpen = false;
     els.memoryModal.hidden = true;
-    if (!state.drawerOpen) {
-      document.body.classList.remove("modal-open");
-    }
+    syncBodyModalLock();
   }
 
   function exportMemoryJson() {
@@ -1031,15 +1376,7 @@
       playlist: memory.playlist
     };
 
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "solobaila-ps3-memoria.json";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    downloadJsonFile(payload, "solobaila-ps3-memoria.json");
     showToast("Respaldo descargado");
   }
 
@@ -1051,6 +1388,12 @@
         const parsed = JSON.parse(String(reader.result || ""));
         if (!parsed || typeof parsed !== "object") {
           showToast("El archivo no es un respaldo válido");
+          return;
+        }
+        if (parsed.type === "playlist" && Array.isArray(parsed.playlist)) {
+          const keys = sanitizeKeyList(parsed.playlist);
+          closeMemoryModal();
+          handleIncomingPlaylist(keys, "file");
           return;
         }
         lastUndoSnapshot = snapshotMemory();
@@ -1072,84 +1415,298 @@
      AUDIO PREVIEW RESOLVER (iTunes Search API + Deezer JSONP Fallback)
      ======================================================================== */
 
-  function buildSearchQueries(song) {
-    const rawArtist = song.coverOf || song.artist;
-    const primaryArtist = rawArtist
-      .replace(/^Disney's\s+/i, "")
-      .replace(/\bby\s+Just Dance.*$/i, "")
-      .split(/\s+ft\.|\s+feat\.|\s*\/\s*|\s*,\s*/i)[0]
-      .trim();
+  const GENERIC_ARTIST_TOKENS = new Set([
+    "the", "and", "feat", "ft", "featuring", "with", "by", "of", "from", "movie",
+    "dj", "mc", "band", "kids", "just", "dance", "orchestra", "orquesta", "studio",
+    "allstars", "crew", "club", "group", "music", "project", "sound", "cast", "choir",
+    "reggaeton", "latin", "latino"
+  ]);
 
-    const shortTitle = song.title.replace(/\s*\([^)]*\)\s*/g, " ").trim();
+  const STOP_TITLE_ARTICLES = new Set(["the", "a", "an", "el", "la", "los", "las", "le", "les"]);
+
+  const BAD_VERSION_RE =
+    /\b(karaoke|tribute|lullaby|ringtone|made famous|made popular|originally performed|in the style of|music box|8-?bit|piano version|peaceful piano|acoustic cover|instrumental cover|vocal tribute|workout|slowed|sped up|nightcore|chipmunks|male version|female version|version salsa|cover version|a covering|string quartet|tabata|countdown kids|lo-?fi)\b/i;
+
+  function normalizeMatchText(str) {
+    return String(str || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/ł/g, "l")
+      .replace(/ø/g, "o")
+      .replace(/đ/g, "d")
+      .replace(/ß/g, "ss")
+      .replace(/æ/g, "ae")
+      .replace(/œ/g, "oe")
+      .replace(/\$/g, "s")
+      .replace(/([a-z])!([a-z])/g, "$1i$2")
+      .replace(/[\u2019\u2018`]/g, "'");
+  }
+
+  function stripTitleSuffix(str) {
+    return String(str || "")
+      .replace(/\s*[(\[][^)\]]*[)\]]\s*/g, " ")
+      .replace(
+        /\s+-\s+(?:remaster|radio|single|album|edit|version|original|explicit|clean|from\b|mono|stereo|live|remix|bonus|deluxe|acoustic|instrumental|feat\.?|ft\.?).*$/i,
+        ""
+      )
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function extractTitleFeat(str) {
+    const match = String(str || "").match(/(?:[(\[]\s*|\s+)(?:feat\.?|ft\.?|featuring|with)\s+([^)\]]+)/i);
+    return match ? match[1] : "";
+  }
+
+  function matchTokens(str) {
+    return normalizeMatchText(str)
+      .replace(/'/g, "")
+      .replace(/[^\p{L}\p{N}\s]/gu, " ")
+      .split(/\s+/)
+      .filter(Boolean);
+  }
+
+  function compactMatchText(str) {
+    return normalizeMatchText(str).replace(/[^\p{L}\p{N}]/gu, "");
+  }
+
+  function editDistanceAtMostOne(a, b) {
+    if (a === b) return true;
+    if (a.length < 5 || b.length < 5) return false;
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let i = 0;
+    let j = 0;
+    let diffs = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) {
+        i++;
+        j++;
+        continue;
+      }
+      diffs++;
+      if (diffs > 1) return false;
+      if (a.length > b.length) i++;
+      else if (b.length > a.length) j++;
+      else {
+        i++;
+        j++;
+      }
+    }
+    return diffs + (a.length - i) + (b.length - j) <= 1;
+  }
+
+  function tokenMatchesList(tok, list) {
+    for (let i = 0; i < list.length; i++) {
+      if (tok === list[i] || editDistanceAtMostOne(tok, list[i])) return true;
+    }
+    return false;
+  }
+
+  function getArtistParts(rawArtist) {
+    const cleaned = String(rawArtist || "")
+      .replace(/^Disney(?:'s|•Pixar's)\s+/i, "")
+      .replace(/\bby\s+Just Dance.*$/i, "")
+      .trim();
+    const parts = cleaned
+      .split(/\s+(?:ft\.?|feat\.?|featuring|with|vs\.?|x|and)\s+|\s*[,/&]\s*/i)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    return parts.length > 0 ? parts : [cleaned];
+  }
+
+  function buildSearchQueries(song) {
+    const targetTitle = song.previewTitle || song.title;
+    const targetArtist = song.previewArtist || song.coverOf || song.artist;
+    const primaryArtist = getArtistParts(targetArtist)[0] || targetArtist;
+    const shortTitle = stripTitleSuffix(targetTitle) || targetTitle;
     const queries = [];
 
-    queries.push(`${song.title} ${primaryArtist}`.trim());
-    if (shortTitle && shortTitle !== song.title) {
-      queries.push(`${shortTitle} ${primaryArtist}`.trim());
+    queries.push(`${shortTitle} ${primaryArtist}`.trim());
+    if (targetTitle !== shortTitle) {
+      queries.push(`${targetTitle} ${primaryArtist}`.trim());
     }
-    if (song.coverOf && song.artist !== song.coverOf) {
-      queries.push(`${shortTitle || song.title} ${song.artist}`.trim());
+    if ((song.coverOf || song.previewArtist) && song.artist !== targetArtist) {
+      const ownArtist = getArtistParts(song.artist)[0] || song.artist;
+      queries.push(`${shortTitle} ${ownArtist}`.trim());
     }
     if (shortTitle.length >= 4) {
       queries.push(shortTitle);
     }
 
-    return [...new Set(queries)];
+    return [...new Set(queries.filter(Boolean))];
   }
 
-  function scoreMatch(candidateTitle, candidateArtist, song) {
-    const targetTitleTokens = cleanTokens(song.title);
-    const targetArtistTokens = cleanTokens(song.coverOf || song.artist);
-    const candTitleNorm = normalizeText(candidateTitle);
-    const candArtistNorm = normalizeText(candidateArtist);
+  function evaluateArtistMatch(candArtistText, targetArtist) {
+    const candCompact = compactMatchText(candArtistText);
+    const targetFullCompact = compactMatchText(targetArtist);
 
-    let score = 0;
-
-    if (candTitleNorm === normalizeText(song.title)) score += 60;
-    else if (candTitleNorm.includes(normalizeText(song.title.replace(/\([^)]*\)/g, "").trim()))) score += 35;
-
-    targetTitleTokens.forEach((t) => {
-      if (candTitleNorm.includes(t)) score += 10;
-    });
-
-    targetArtistTokens.forEach((t) => {
-      if (candArtistNorm.includes(t)) score += 14;
-    });
-
-    if (/(karaoke|tribute|lullaby|ringtone|instrumental cover)/i.test(candidateTitle + " " + candidateArtist)) {
-      score -= 40;
+    // Coincidencia exacta del artista completo (incluye bandas con palabras genéricas como "The Just Dance Band")
+    if (targetFullCompact.length >= 4 && candCompact === targetFullCompact) {
+      return { matched: true, strong: true, score: 50 };
     }
 
-    return score;
+    const candTokensAll = matchTokens(candArtistText);
+    const candTokens = candTokensAll.filter((t) => !GENERIC_ARTIST_TOKENS.has(t));
+    const candCheck = candTokens.length > 0 ? candTokens : candTokensAll;
+
+    const parts = getArtistParts(targetArtist);
+    const candidatesToCheck = [targetArtist, ...parts];
+    let bestScore = 0;
+    let matched = false;
+    let strong = false;
+
+    for (let i = 0; i < candidatesToCheck.length; i++) {
+      const part = candidatesToCheck[i];
+      const pAll = matchTokens(part);
+      const pMean = pAll.filter((t) => !GENERIC_ARTIST_TOKENS.has(t));
+      if (pMean.length === 0) continue;
+
+      const pCompact = compactMatchText(part);
+      const exactSub = pCompact.length >= 3 && candCompact.includes(pCompact);
+      const hits = pMean.filter((t) => tokenMatchesList(t, candCheck)).length;
+      const candHits = candCheck.filter((t) => tokenMatchesList(t, pMean)).length;
+      const recall = hits / pMean.length;
+      const candPrecision = candCheck.length > 0 ? candHits / candCheck.length : 0;
+
+      // Evita confundir artistas distintos que solo comparten apellido/prefijo (ej. Tommy Sparks vs Jordin Sparks)
+      if (!exactSub && pMean.length >= 2 && candCheck.length >= 2 && hits === 1 && candHits === 1) {
+        continue;
+      }
+
+      const isPrimary = i <= 1;
+      if (exactSub || recall === 1) {
+        matched = true;
+        strong = strong || isPrimary;
+        bestScore = Math.max(bestScore, isPrimary ? 50 : 38);
+      } else if (candPrecision === 1 && candHits >= 1) {
+        matched = true;
+        strong = strong || isPrimary;
+        bestScore = Math.max(bestScore, isPrimary ? 46 : 34);
+      } else if (recall >= 0.5 && candPrecision >= 0.5) {
+        matched = true;
+        bestScore = Math.max(bestScore, isPrimary ? 32 : 24);
+      }
+    }
+
+    return { matched, strong, score: bestScore };
+  }
+
+  function evaluatePreviewMatch(candidateTitle, candidateArtist, song) {
+    const targetTitle = song.previewTitle || song.title;
+    const targetArtist = song.previewArtist || song.coverOf || song.artist;
+    const targetShort = stripTitleSuffix(targetTitle) || targetTitle;
+    const candShort = stripTitleSuffix(candidateTitle) || candidateTitle;
+
+    const targetTitleTokens = matchTokens(targetShort);
+    const targetTitleSig = targetTitleTokens.filter((t) => t.length > 1);
+    const tt = targetTitleSig.length > 0 ? targetTitleSig : targetTitleTokens;
+
+    const candFullTokens = matchTokens(candidateTitle);
+    const candShortTokens = matchTokens(candShort);
+
+    const targetCompact = compactMatchText(targetShort);
+    const candCompact = compactMatchText(candShort);
+    const exactTitle =
+      (targetCompact.length > 0 && candCompact === targetCompact) ||
+      compactMatchText(candidateTitle) === compactMatchText(targetTitle);
+
+    const titleHits = tt.filter((t) => tokenMatchesList(t, candFullTokens)).length;
+    const titleRatio = exactTitle ? 1 : tt.length > 0 ? titleHits / tt.length : 0;
+
+    // El artista se compara solo contra candidateArtist y créditos "feat." del título (no contra palabras del título)
+    const candArtistText = `${candidateArtist} ${extractTitleFeat(candidateTitle)}`.trim();
+    const artistEval = evaluateArtistMatch(candArtistText, targetArtist);
+
+    const hasTitleMatch = exactTitle || titleRatio >= 0.65;
+
+    let score = exactTitle ? 70 : titleRatio === 1 ? 58 : Math.round(titleRatio * 45);
+    score += artistEval.score;
+
+    // Penalizar medleys (/) en el título principal o palabras sobrantes cuando el título buscado es corto
+    if (candShort.includes("/") && !targetTitle.includes("/")) {
+      score -= 45;
+    }
+
+    const extraCandWords = candShortTokens.filter(
+      (w) => !STOP_TITLE_ARTICLES.has(w) && !tokenMatchesList(w, targetTitleTokens)
+    );
+    if (!exactTitle && targetTitleTokens.length <= 2 && extraCandWords.length >= 1) {
+      score -= 28;
+    } else if (!exactTitle && extraCandWords.length >= 3) {
+      score -= 22;
+    }
+
+    const targetMeta = `${targetTitle} ${targetArtist}`;
+    const candMeta = `${candidateTitle} ${candidateArtist}`;
+    let hasPenalty = false;
+
+    if (BAD_VERSION_RE.test(candMeta) && !BAD_VERSION_RE.test(targetMeta)) {
+      score -= 80;
+      hasPenalty = true;
+    }
+    if (/\b(live|en vivo)\b/i.test(candidateTitle) && !/\b(live|en vivo)\b/i.test(targetTitle)) {
+      score -= 22;
+      hasPenalty = true;
+    }
+    if (/\bremix\b/i.test(candidateTitle) && !/\bremix\b/i.test(targetTitle)) {
+      score -= 20;
+      hasPenalty = true;
+    }
+    if (
+      /\b(club mix|extended mix|dub mix|dj\s+\w+|radio edit)\b/i.test(candidateTitle) &&
+      !/\b(club|extended|dub|dj|radio edit)\b/i.test(targetTitle)
+    ) {
+      score -= 10;
+    }
+    if (/\binstrumental\b/i.test(candidateTitle) && !/\binstrumental\b/i.test(targetTitle)) {
+      score -= 40;
+      hasPenalty = true;
+    }
+    if (compactMatchText(candidateTitle) === compactMatchText(targetTitle)) {
+      score += 4;
+    }
+
+    const valid = hasTitleMatch && artistEval.matched && score >= 65;
+    const confident = valid && !hasPenalty && titleRatio >= 0.8 && artistEval.strong && score >= 95;
+    return { valid, confident, score };
+  }
+
+  function pickBestPreviewCandidate(items, song, source, extract) {
+    let bestHit = null;
+    for (const item of items) {
+      const info = extract(item);
+      if (!info || !info.previewUrl) continue;
+      const ev = evaluatePreviewMatch(info.title, info.artist, song);
+      if (!ev.valid) continue;
+      if (!bestHit || ev.score > bestHit.score) {
+        bestHit = {
+          previewUrl: info.previewUrl,
+          artwork: info.artwork || "",
+          source,
+          matchedTitle: info.title || song.title,
+          matchedArtist: info.artist || song.artist,
+          score: ev.score,
+          confident: ev.confident
+        };
+      }
+    }
+    return bestHit;
   }
 
   async function searchItunes(query, song) {
-    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&entity=song&limit=6`;
+    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&entity=song&limit=10`;
     const res = await fetch(url);
     if (!res.ok) return null;
     const data = await res.json();
     if (!data || !Array.isArray(data.results)) return null;
 
-    const candidates = data.results.filter((r) => r && r.previewUrl);
-    if (candidates.length === 0) return null;
-
-    let best = candidates[0];
-    let bestScore = -Infinity;
-    for (const item of candidates) {
-      const s = scoreMatch(item.trackName || "", item.artistName || "", song);
-      if (s > bestScore) {
-        bestScore = s;
-        best = item;
-      }
-    }
-
-    return {
-      previewUrl: best.previewUrl,
-      artwork: best.artworkUrl100 || best.artworkUrl60 || "",
-      source: "iTunes",
-      matchedTitle: best.trackName || song.title,
-      matchedArtist: best.artistName || song.artist
-    };
+    return pickBestPreviewCandidate(data.results, song, "iTunes", (item) => ({
+      previewUrl: item && item.previewUrl,
+      artwork: (item && (item.artworkUrl100 || item.artworkUrl60)) || "",
+      title: (item && item.trackName) || "",
+      artist: (item && item.artistName) || ""
+    }));
   }
 
   function searchDeezerJsonp(query, song) {
@@ -1184,29 +1741,15 @@
           resolve(null);
           return;
         }
-        const candidates = data.data.filter((r) => r && r.preview);
-        if (candidates.length === 0) {
-          resolve(null);
-          return;
-        }
 
-        let best = candidates[0];
-        let bestScore = -Infinity;
-        for (const item of candidates) {
-          const s = scoreMatch(item.title || "", (item.artist && item.artist.name) || "", song);
-          if (s > bestScore) {
-            bestScore = s;
-            best = item;
-          }
-        }
-
-        resolve({
-          previewUrl: best.preview,
-          artwork: (best.album && (best.album.cover_medium || best.album.cover_small)) || "",
-          source: "Deezer",
-          matchedTitle: best.title || song.title,
-          matchedArtist: (best.artist && best.artist.name) || song.artist
-        });
+        resolve(
+          pickBestPreviewCandidate(data.data, song, "Deezer", (item) => ({
+            previewUrl: item && item.preview,
+            artwork: (item && item.album && (item.album.cover_medium || item.album.cover_small)) || "",
+            title: (item && item.title) || "",
+            artist: (item && item.artist && item.artist.name) || ""
+          }))
+        );
       };
 
       script.onerror = () => {
@@ -1217,7 +1760,7 @@
         resolve(null);
       };
 
-      script.src = `https://api.deezer.com/search?q=${encodeURIComponent(query)}&limit=5&output=jsonp&callback=${cbName}`;
+      script.src = `https://api.deezer.com/search?q=${encodeURIComponent(query)}&limit=8&output=jsonp&callback=${cbName}`;
       document.head.appendChild(script);
     });
   }
@@ -1228,44 +1771,53 @@
     }
 
     const queries = buildSearchQueries(song);
+    let bestHit = null;
 
-    // 1. Intentar con iTunes (rápido, HTTPS, CORS abierto)
-    for (let i = 0; i < Math.min(queries.length, 2); i++) {
+    const consider = (hit) => {
+      if (hit && (!bestHit || hit.score > bestHit.score)) {
+        bestHit = hit;
+      }
+      return Boolean(bestHit && bestHit.confident);
+    };
+
+    // 1. Consulta principal en iTunes (rápida, CORS abierto)
+    if (queries[0]) {
       try {
-        const hit = await searchItunes(queries[i], song);
-        if (hit) {
-          audioState.cache.set(song._key, hit);
-          return hit;
+        if (consider(await searchItunes(queries[0], song))) {
+          audioState.cache.set(song._key, bestHit);
+          return bestHit;
         }
       } catch (_) {
         // Fallback abajo
       }
     }
 
-    // 2. Fallback automático a Deezer JSONP
-    for (let i = 0; i < Math.min(queries.length, 2); i++) {
-      const hit = await searchDeezerJsonp(queries[i], song);
-      if (hit) {
-        audioState.cache.set(song._key, hit);
-        return hit;
+    // 2. Fallback inmediato a Deezer JSONP si iTunes no dio coincidencia segura (ej. Tusa, temas latinos/europeos)
+    if (queries[0]) {
+      if (consider(await searchDeezerJsonp(queries[0], song))) {
+        audioState.cache.set(song._key, bestHit);
+        return bestHit;
       }
     }
 
-    // 3. Último intento en iTunes con el título corto si quedaban queries
-    for (let i = 2; i < queries.length; i++) {
+    // 3. Consultas alternativas (título sin paréntesis, artista de cover o título solo) en Deezer e iTunes
+    for (let i = 1; i < queries.length; i++) {
+      if (consider(await searchDeezerJsonp(queries[i], song))) {
+        audioState.cache.set(song._key, bestHit);
+        return bestHit;
+      }
       try {
-        const hit = await searchItunes(queries[i], song);
-        if (hit) {
-          audioState.cache.set(song._key, hit);
-          return hit;
+        if (consider(await searchItunes(queries[i], song))) {
+          audioState.cache.set(song._key, bestHit);
+          return bestHit;
         }
       } catch (_) {
         // Ignorar
       }
     }
 
-    audioState.cache.set(song._key, null);
-    return null;
+    audioState.cache.set(song._key, bestHit);
+    return bestHit;
   }
 
   /* ========================================================================
@@ -2092,6 +2644,26 @@
 
     els.playlistCopyBtn.addEventListener("click", copyPlaylistToClipboard);
     els.playlistClearBtn.addEventListener("click", () => clearMemoryCategory("playlist"));
+    els.playlistWhatsappBtn.addEventListener("click", sharePlaylistViaWhatsapp);
+    els.playlistShareLinkBtn.addEventListener("click", copyPlaylistShareLink);
+    els.playlistExportBtn.addEventListener("click", exportPlaylistJson);
+    els.playlistImportBtn.addEventListener("click", () => {
+      els.playlistImportInput.value = "";
+      els.playlistImportInput.click();
+    });
+    els.playlistImportInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) importPlaylistJson(file);
+    });
+
+    // Modal de lista compartida / importada
+    els.sharedPlaylistClose.addEventListener("click", closeSharedPlaylistModal);
+    els.sharedPlaylistCancelBtn.addEventListener("click", closeSharedPlaylistModal);
+    els.sharedPlaylistMergeBtn.addEventListener("click", () => applySharedPlaylist("merge"));
+    els.sharedPlaylistReplaceBtn.addEventListener("click", () => applySharedPlaylist("replace"));
+    els.sharedPlaylistModal.addEventListener("click", (e) => {
+      if (e.target === els.sharedPlaylistModal) closeSharedPlaylistModal();
+    });
 
     els.playlistBody.addEventListener("click", (e) => {
       const groupDoneBtn = e.target.closest("[data-cart-group-done]");
@@ -2150,7 +2722,9 @@
     // Tecla Escape para cerrar panel o modal
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
-      if (state.memoryModalOpen) {
+      if (state.sharedModalOpen) {
+        closeSharedPlaylistModal();
+      } else if (state.memoryModalOpen) {
         closeMemoryModal();
       } else if (state.drawerOpen) {
         closePlaylistDrawer();
@@ -2202,4 +2776,5 @@
   renderGameTabs();
   renderCatalog();
   bindEvents();
+  initSharedPlaylistFromUrl();
 })();
